@@ -101,7 +101,9 @@ typedef struct {
 #define H(p) { p, 0xF001, 0x8000 }
 static const Boss bosses[] = {
 	{ 0x0531B4, "CONFRICT", { { 0, 0xF201, 0x8200 }, H(118) }, { { 0, 2 } } },
-	{ 0x054E38, "BAZZCOK", { H(0) }, { { 0, 4 }, { 6, 4 }, { 48, 4 }, { 50, 4 }, { 52, 4 }, { 54, 4 } } },
+	/* test 33 (T): only the main part's clock (+0x4A, runs to 0 and the boss leaves: no-fire run, 11580 frames). The pods
+	 * 48..54 have their own clocks that stop when they go dying (8F00), and the last slot wins, so they froze the timer */
+	{ 0x054E38, "BAZZCOK", { H(0) }, { { 0, 4 } } },
 	{ 0x0566E2, "BOREDOM", { H(0) }, { { 0, 5 } } },
 	{ 0x0581C8, "DEVIATE", { H(0), H(4), H(6) }, { { 100, 4 } } },
 	{ 0x0585B8, "DEVIATE", { { -1 } }, { { 100, 4 } } },
@@ -121,7 +123,10 @@ static const Boss bosses[] = {
 	{ 0x04DE40, "BASHINET", { H(0), H(2) }, { { 2, 2 } } },
 	{ 0x0516D0, "BASHImk2", { H(0) }, { { 2, 2 } } },
 	{ 0x049960, "BASHI-R", { H(2) }, { { 2, 2 } } },
-	{ 0x04C7F4, "GOB-ROBO", { H(0) }, { { 42, 2 } } },
+	/* test 33 (T): GOB-ROBO's clock is part 42 of its own enemy 0x04C23C (f46 counts down ~1 per frame, log gob_orig);
+	 * the main part 0 (0x04C7F4) has none */
+	{ 0x04C7F4, "GOB-ROBO", { H(0) }, { { 0, 0 } } },
+	{ 0x04C23C, "GOB-ROBO", { { -1 } }, { { 42, 2 } } },
 	{ 0x067CAA, "B.HEART", { H(0) }, { { 0, 3 } } },
 	{ 0x069456, "B.H.mk2", { H(0) }, { { 0, 3 } } },
 	{ 0x06AD02, "G.SQUID", { H(0) }, { { 0, 2 } } },

@@ -13,7 +13,9 @@
 #include "stio.h"
 
 #include "chasehud.h"
+#include "cheatfx.h"
 #include "gadgets.h"
+#include "history.h"
 #include "menusnd.h"
 #include "menudraw.h"
 
@@ -76,8 +78,9 @@ enum { OV_SET = 0x80000000u, OV_OPAQUE = 0x40000000u };
 
 static FePlatform plat;
 static uint8_t *prog[2];
-enum { TRAMP_MAX_HOOKS = 32 };          /* test 21: one per hook (21 now; was 12 with 16 slots) */
+enum { TRAMP_MAX_HOOKS = 36 };          /* test 32: 26 + 6 history hooks */
 static uint32_t tramp_of[TRAMP_MAX_HOOKS];
+static uint32_t tramp_used;
 
 #define LOG(...) do { if (plat.log) plat.log(__VA_ARGS__); } while (0)
 
@@ -98,6 +101,10 @@ typedef struct {
 	int gad_mask;              /* test 21 (user): GADGETS per panel (GAD_P_ bits; GAD_P_ALL = all) */
 	/* test 23 */
 	int low_lag, color, flip, deadzone;
+	/* test 32 (user): OTHER SETTINGS */
+	int continues;       /* 1 ON (default), 0 OFF: no CONTINUE? screen */
+	int staff_skip;      /* 0 PROTECTED (default), 1 SKIPPABLE: START past ending/staff roll/name entry */
+	int fps_counter;     /* 0 OFF (default), 1 ON */
 } Host;
 /* test 14: cmd[] (test 8's button map until test 9's CONTROLS; the same place, so the replays' layout stays) = SECRET
  * COMMANDS: cmd[0] SHOT RATE (0 the game's, 1..8 = its autofire value 0..7), cmd[1] SCORE BREAKDOWN, cmd[2] CMD_SET |
@@ -106,13 +113,13 @@ typedef struct {
 typedef struct { int continues, cmd[3], music_test, sound_test, gs[4]; } Options;
 enum { CMD_SET = 0x1000 };   /* (above the colours' 9 bits) */
 /* test 25 (user): low_lag default ON (1); deadzone percent 0..95, default 50 */
-static const Host host_default = { 1, 100, 100, 0, FE_YOKO, 1, FE_CHASE, 100, FE_FILTER_NEAREST, 0, 35, 100, 0, FE_PIC_FULL, /* test 27 (user): FILTER without SHARP */
+static const Host host_default = { 0, 100, 100, 0, FE_YOKO, 1, FE_CHASE, 100, FE_FILTER_NEAREST, 0, 35, 100, 0, FE_PIC_FULL, /* test 27 (user): FILTER without SHARP */
 	FE_ASPECT_AUTO, 1, { 1000, 1000, 1000, 1000 }, { 1000, 1000, 1000, 1000 }, { 1000, 1000, 1000, 1000 }, { 0 }, { 0 },
-	0, GAD_P_ALL, 1, 0, 0, 50 };
+	0, GAD_P_ALL, 1, 0, 0, 50, 1, 0, 0 };
 static const Options opt_default = { 3, { 0, 0, CMD_SET }, 0x01, 0x20, { 0, 0, 0, 0 } };
 static Host host;
 static int demo_on = 1;                 /* test 21: the ATTRACT DEMO this power on (fe_init); off = the title never times out */
-/* test 14: HITBOX (DEBUG MENU and TRAINING): test 13's ON = PLAYER, ALL adds the enemies' and their bullets' */
+/* test 14: HITBOX (CHEATS and TRAINING): test 13's ON = PLAYER, ALL adds the enemies' and their bullets' */
 enum { HITBOX_OFF, HITBOX_PLAYER, HITBOX_ALL, HITBOX_MODES };
 static const char *const hitbox_names[HITBOX_MODES] = { "OFF", "PLAYER", "ALL" };
 static Options opt;
@@ -173,8 +180,8 @@ static uint16_t a_key_game_bits(void)
 enum { PG_TITLE, PG_PRACTICE, PG_PLAY, PG_END, PG_SETTINGS_UNUSED };
 /* the title's menu rows (test 9: ibara360's MENU; test 14: EXIT at the bottom, user: instead of BACK + START held)
  * and the TRAINING page's (test 14, its section below) */
-enum { TM_PLAY, TM_TRAINING, TM_LOAD, TM_REPLAYS, TM_OPTIONS, TM_EXIT, TM_ROWS };
-enum { TR_START, TR_MODE, TR_PLAYER, TR_STAGE, TR_BOSS, TR_MEDAL, TR_RANK, TR_INV, TR_INFL, TR_INFB, TR_SPEED, TR_HITBOX,
+enum { TM_PLAY, TM_TRAINING, TM_LOAD, TM_REPLAYS, TM_HIST, TM_OPTIONS, TM_EXIT, TM_ROWS };
+enum { TR_START, TR_MODE, TR_PLAYER, TR_STAGE, TR_BOSS, TR_MEDAL, TR_RANK, TR_SPEED,
 	TR_DIPS, TR_ROWS };
 /* test 15: TEAM's values (the arcade's SELECT TYPE choices skipped to, CUSTOM = the PLAYER page's riders) and the
  * PLAYER page's rows */
@@ -200,14 +207,13 @@ static const int tr_speed_pct[TR_SPEEDS] = { 100, 75, 50 };
 static const int tr_medals[TR_MEDALS] = { 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 2000, 3000, 4000, 5000,
 	6000, 7000, 8000, 9000, 10000 };
 typedef struct {
-	int team, stage, boss, lives, bombs, shot, rank, inv, infb, speed;
+	int team, stage, boss, lives, bombs, shot, rank, speed;
 	int pilot[3], type[3], form, frags, opts;   /* test 15: the PLAYER page's */
 	int solo;                           /* test 16: TEAM SELECT PLAYER flies RIDER 1 alone (0 = CHOOSE, the screen) */
-	int infl;                           /* test 17: INFINITE LIVES */
 	int medal;                          /* test 19: MEDAL, the starting medal value's step (tr_medals) */
 } Training;
 /* TRAINING's own: 3 lives, 1 bomb, full power, medals at 100; CUSTOM's riders the first team's, type A */
-#define TR_DEFAULT { 1, 0, 0, 3, 1, 4, TR_RANK_GAME, 0, 0, 0, { 0, 1, 2 }, { 0, 0, 0 }, 0, 0, TR_OPTS_FULL, 0, 0, 0 }
+#define TR_DEFAULT { 1, 0, 0, 3, 1, 4, TR_RANK_GAME, 0, { 0, 1, 2 }, { 0, 0, 0 }, 0, 0, TR_OPTS_FULL, 0, 0 }
 static Training tr = TR_DEFAULT;
 enum { SPL_WAIT, SPL_ON, SPL_DONE };
 static int prog_now;                    /* the program running = the MODE of the board */
@@ -223,6 +229,8 @@ static Vdp title_vdp;
 static int practice, replay, restart_req, restore_team, team_captured;
 static int course_auto, course_wait;   /* test 22 (user): an ADVANCE SPECIAL credit's SELECT COURSE takes ADVANCE (h_course_pick) */
 static int quit_req;                    /* test 22 (user): the pause's QUIT TO TITLE asked (h_after_game skips the results) */
+static int end_protect;                 /* test 32 (user): ending/staff roll/name entry window (STAFF ROLL PROTECTED) */
+static int end_protect_logged;
 /* test 21 (user): this credit is ADVANCE SPECIAL (the ORIGINAL program, its course set, every secret boss's condition met);
  * set at the credit's start (h_credit), kept in the states (fe_state_io's kept_bits bit 3); secret_seen = the bosses
  * whose success was logged this credit */
@@ -232,10 +240,18 @@ static int veil;                        /* black: -1 until a RETRY / RESTART's t
 static uint16_t team[4];
 static int opt_dirty, music_played;
 static int invuln, not_kept, snap_taken;
-/* test 16: the DEBUG MENU's INFINITE LIVES / INFINITE BOMBS (this session only; set outside a credit, a credit with
- * either on is INVULNERABLE's kind: red, no replay, not in the rankings); test 17: INVINCIBILITY the same way */
-static int db_lives, db_bombs, db_inv;
+/* test 31 (user): CHEATS page (session-only; a credit with any on is invalid: red, no replay, no name entry) */
+static int ch_inv, ch_infl, ch_infb, ch_autobomb, ch_fixrank;
+/* test 31 (user): AUTOBOMB: 1 frame released, then 3 frames pressed; guard hits until bomb bit 4 seen or 30 frames */
+static int ab_seq, ab_guard, ab_armed, ab_press_frame;
+/* test 31 (user): FIXED RANK: latched at the first P1-flying frame of a credit / training run */
+static uint32_t ch_rank_val;
+static int ch_rank_latched, ch_rank_logged;
+/* test 31 part B: game-object cheats (core/cheatfx.c) */
+static CheatFx cfx = { 0, 100, 100, 0, 0, 0, 100 };
 static uint8_t snap[RANK_BYTES];
+/* test 33: magnet diagnostic log for medal miss */
+static int magnet_diag_medal_count;
 /* Test 13 (user: "apply the same rules as ibara when it comes to score validity", ibara360 test 117's): red = this
  * credit's score is invalid (a continue, GAME SETTINGS off their defaults in ORIGINAL, TRAINING, INVULNERABLE, RESTART
  * STAGE past stage 1, LOAD STATE; test 21: SAVE STATE too): GADGETS' TOTAL red and SAVE REPLAY? still asked, its score
@@ -265,15 +281,21 @@ static int host_dirty;
  * game. Not in save states or replays. */
 enum {
 	OV_NONE, OV_OPTIONS, OV_SCREEN, OV_CONTROLS, OV_SOUND, OV_DEBUG, OV_DIPS, OV_STATES, OV_REPLAYS, OV_MANUAL,
-	OV_PROMPT, OV_COMMANDS, OV_PLAYER, OV_GADGETS,
+	OV_PROMPT, OV_COMMANDS, OV_PLAYER, OV_CHEATS, OV_GADGETS, OV_HIST,
+	OV_N,
 };
 static int ovl, ovl_stack[8], ovl_depth;
-static int ov_cur[OV_GADGETS + 1];                  /* each page's row */
+static int ov_cur[OV_N];                            /* each page's row */
 static int ov_armed;                                /* the row asked once (A = YES, B = NO), -1 none */
 static char ov_msg[FE_HM_CHARS];                    /* a result in the help's place until the cursor moves */
 static int st_save, st_mode;                        /* SAVE / LOAD STATE: which, the MODE shown */
 static int rp_first, rp_n;                          /* REPLAY DATA: the first shown, how many */
-static int rk_both;                                 /* DEBUG MENU's INITIALIZE RANKINGS: THIS MODE / BOTH MODES */
+/* test 32 (user): rk_both dropped (INITIALIZE RANKINGS picks ARCADE/CHASE!) */
+static int rk_prog; /* test 32 (user): INITIALIZE RANKINGS target (FE_CHASE / FE_ORIGINAL) */
+static int hist_prog; /* test 32 (B2): INITIALIZE HISTORY target (FE_CHASE / FE_ORIGINAL) */
+static int hist_ov_mode; /* BATTLE HISTORY overlay: mode shown */
+static int hist_ov_page; /* BATTLE HISTORY overlay: current page (0-based) */
+static int hist_save_t; /* test 32 (B2): vblanks since last periodic history save */
 static int man_pages[2], man_page;
 static char prompt_line[3][FE_HM_CHARS];
 static int prompt_red;                  /* test 13: the credit's score was invalid (line 2 red, "*") */
@@ -299,6 +321,7 @@ static int rk_have[2], rk_def_ok, rk_load_due, rk_reset_due;
 /* ---- small board helpers ---- */
 static uint32_t rd32(uint32_t a) { return (uint32_t)br_rd16(a) << 16 | br_rd16(a + 2); }
 static void wr32(uint32_t a, uint32_t v) { br_wr16(a, (uint16_t)(v >> 16)); br_wr16(a + 2, (uint16_t)v); }
+static int16_t rd16s(uint32_t a) { return (int16_t)br_rd16(a); }
 
 static void push_return(uint32_t ret)
 {
@@ -314,6 +337,8 @@ static int in_credit(void)
 {
 	return !service_on && !booting && resetting < 0 && !(br_rd8(ATTRACT) & 0x80);
 }
+
+/* test 32 H2: ending credit is on the SCENE edge to 0x33 (hist_ending_reached), not at run end */
 
 static int stage_running(void)
 {
@@ -357,17 +382,51 @@ static void credit_invalid(const char *why)
 	not_kept = 1;
 }
 
+/* test 31 (user): CHEATS page - any cheat not off/default makes the run invalid (no replay, no name entry, no score) */
+static int cheats_on(void)
+{
+	return ch_inv || ch_infl || ch_infb || host.hitbox != 0 || ch_autobomb || ch_fixrank ||
+		cfx.fewer || cfx.bullet_pct != 100 || cfx.fall_pct != 100 || cfx.magnet != 0 ||
+		cfx.penalty != 0 || cfx.hitbox_pct != 100;
+}
+
+/* test 31 (user): every CHEATS row at its "on" value (HITBOXES = ALL) */
+static int cheats_all_on(void)
+{
+	return ch_inv && ch_infl && ch_infb && host.hitbox == HITBOX_MODES - 1 && ch_autobomb && ch_fixrank &&
+		cfx.fewer && cfx.bullet_pct == 50 && cfx.fall_pct == 50 && cfx.magnet == 1 &&
+		cfx.range == 1 && cfx.penalty == 3 && cfx.hitbox_pct == 25;
+}
+
+/* test 31 (user): ALL CHEATS ON/OFF; OFF returns every row to its default */
+static void cheats_set_all(int on)
+{
+	ch_inv = ch_infl = ch_infb = ch_autobomb = ch_fixrank = on ? 1 : 0;
+	host.hitbox = on ? HITBOX_MODES - 1 : 0;
+	ab_seq = ab_guard = ab_armed = ab_press_frame = 0;
+	cfx.fewer = on ? 1 : 0;
+	cfx.bullet_pct = on ? 50 : 100;
+	cfx.fall_pct = on ? 50 : 100;
+	cfx.magnet = on ? 1 : 0;
+	cfx.range = on ? 1 : 0; /* not a cheat alone; ALL CHEATS OFF puts it back to CLOSE */
+	cfx.penalty = on ? 3 : 0;
+	cfx.hitbox_pct = on ? 25 : 100;
+}
+
 /* a credit (or a FULL RESTART's new run) begins: what it starts with */
 static int gs_any(void);
 static void credit_flags(void)
 {
-	const char *cheat = db_lives ? "INFINITE LIVES" : db_bombs ? "INFINITE BOMBS" : db_inv ? "INVINCIBILITY" : "";
-	red = practice || invuln || cheat[0] || (prog_now == FE_ORIGINAL && gs_any());
-	rp_drop = practice || invuln || cheat[0];
-	rp_why = practice ? "TRAINING" : invuln ? "INVULNERABLE" : cheat;
-	if (cheat[0]) {
-		not_kept = 1;
-		LOG("fe: %s ON (score not kept)", cheat);
+	ab_seq = ab_guard = ab_armed = ab_press_frame = 0;
+	ch_rank_latched = ch_rank_logged = 0;
+	ch_rank_val = 0;
+	cheatfx_reset();
+	red = practice || invuln || cheats_on() || (prog_now == FE_ORIGINAL && gs_any());
+	rp_drop = practice || invuln || cheats_on();
+	rp_why = practice ? "TRAINING" : invuln ? "INVULNERABLE" : cheats_on() ? "CHEATS" : "";
+	if (cheats_on()) {
+		credit_invalid("CHEATS");
+		LOG("fe: CHEATS ON (score not kept)");
 	}
 	if (practice)
 		credit_invalid("TRAINING");     /* test 21: no name entry for a practice credit either */
@@ -421,12 +480,12 @@ static void save_host(void)
 {
 	/* test 23: enlarged for the new keys (lowlag, color, flip, deadzone, filter); test 25: deadpct, ll25 */
 	char b[1024];
-	int n = snprintf(b, sizeof b, "hitbox=%d|vol_music=%d|vol_sfx=%d|attract=%d|mute=%d|language=%d|screen=%d|"
+	int n = snprintf(b, sizeof b, "vol_music=%d|vol_sfx=%d|attract=%d|mute=%d|language=%d|screen=%d|"
 		"gadgets=%d|mode=%d|brightness=%d|filter=%d|scanlines=%d|strength=%d|picture=%d|aspect=%d|demo=%d|"
-		"special=%d|gadmask=%d|lowlag=%d|color=%d|flip=%d|deadpct=%d|ll25=%d|", host.hitbox,
+		"special=%d|gadmask=%d|lowlag=%d|color=%d|flip=%d|deadpct=%d|ll25=%d|continues_on=%d|staffskip=%d|fps=%d|",
 		host.music, host.effects, host.attract, host.mute, host.language, host.screen, host.gadgets, host.mode,
 		host.bright, host.smooth, host.scan, host.strength, host.picture, host.aspect, host.demo, host.special,
-		host.gad_mask, host.low_lag, host.color, host.flip, host.deadzone, 1);
+		host.gad_mask, host.low_lag, host.color, host.flip, host.deadzone, 1, host.continues, host.staff_skip, host.fps_counter);
 	for (int k = 0; k < FE_SHAPES; k++)
 		n += snprintf(b + n, sizeof b - n, "size%d=%d|xsize%d=%d|ysize%d=%d|xpos%d=%d|ypos%d=%d|", k, host.pic_size[k],
 			k, host.pic_sx[k], k, host.pic_sy[k], k, host.pic_x[k], k, host.pic_y[k]);
@@ -449,7 +508,7 @@ static void save_options(void)
 	if (gs_any())
 		n += snprintf(b + n, sizeof b - n, "diff=%d|timer=%d|lives=%d|bonus=%d|", opt.gs[0], opt.gs[1], opt.gs[2],
 			opt.gs[3]);
-	/* test 9: CONTROLS (0 OFF, 1 SHOT, 2 BOMB, 3 SPECIAL, 4 AUTO SHOT) and AUTOFIRE */
+	/* test 9: CONTROLS (0 OFF, 1 SHOT, 2 BOMB, 3 SPECIAL, 4 AUTO SHOT) and SHOT FREQUENCY (test 32: was AUTOFIRE) */
 	for (int k = 0; k < FE_KEYS; k++)
 		n += snprintf(b + n, sizeof b - n, "%s=%d|", key_words[k], ctl.key[k]);
 	n += snprintf(b + n, sizeof b - n, "autofire=%d|", ctl.af_hz);
@@ -483,7 +542,6 @@ static void load_settings(void)
 	int n = plat.load ? plat.load("host.txt", b, sizeof b - 1) : -1;
 	if (n > 0) {
 		b[n] = 0;
-		host.hitbox = field(b, "hitbox", 1, 0, HITBOX_MODES - 1);
 		/* test 9's file: music / effects in eighths, bright 0..10, scan 0..2 (test 10 writes the new keys) */
 		const int m8 = field(b, "music", 8, 0, 8), e8 = field(b, "effects", 8, 0, 8), sc = field(b, "scan", 0, 0, 2);
 		host.music = field(b, "vol_music", (m8 * 25 / 2 + 5) / 10 * 10, 0, 100) / 10 * 10;
@@ -542,6 +600,10 @@ static void load_settings(void)
 			host.low_lag = 1;
 			LOG("fe: LOW LATENCY on (once, test 25 default)");
 		}
+		/* test 32 (user): OTHER SETTINGS */
+		host.continues = field(b, "continues_on", 1, 0, 1);
+		host.staff_skip = field(b, "staffskip", 0, 0, 1);
+		host.fps_counter = field(b, "fps", 0, 0, 1);
 	}
 	n = plat.load ? plat.load("options.txt", b, sizeof b - 1) : -1;
 	if (n > 0) {
@@ -672,7 +734,10 @@ static int hexbytes(const char *s, uint8_t *out)
 
 static uint32_t h_splash(void), h_title(void), h_credit(void), h_course(void), h_after_game(void),
 	h_setup(void), h_name_entry(void), h_hit(void), h_text_dma(void), h_type(void), h_opts(void), h_power(void),
-	h_secret(void), h_course_pick(void);
+	h_secret(void), h_course_pick(void), h_medal_miss(void), h_hb_enemy(void), h_hb_bullet_hw(void),
+	h_hist_medal(void), h_hist_small_b(void), h_hist_big_p(void), h_hist_big_b(void), h_hist_option(void),
+	h_hist_death(void),
+	h_hb_bullet_hh(void);
 
 /* Hook sites: the displaced instruction (checked), the trampoline's copy of it (PC-relative ones made absolute),
  * where the trampoline jumps back to, and the C side. A handler returns the PC to go on at, 0 = the trampoline. */
@@ -709,6 +774,19 @@ static const Hook hooks[] = {
 	{ 0x06919C, "13FC00010020E6E8", "13FC00010020E6E8", 0x0691A4, h_secret },   /* B.HEART mk2 */
 	{ 0x06D54C, "13FC00020020E6E8", "13FC00020020E6E8", 0x06D554, h_secret },   /* TSUMUJI */
 	{ 0x06E5FE, "13FC00020020E6E8", "13FC00020020E6E8", 0x06E606, h_secret },   /* HAYATEMARU */
+	/* test 31 part B: B5 MEDAL PENALTY - missed medal resets/steps down at 0x38410 (clr.b $20E459.l) */
+	{ 0x038410, "42390020E459", "42390020E459", 0x038416, h_medal_miss },
+	/* test 32 (B2): history pickups / death */
+	{ 0x02FFF8, "42390020E45C", "42390020E45C", 0x02FFFE, h_hist_medal },
+	{ 0x02FD24, "42390020E45B", "42390020E45B", 0x02FD2A, h_hist_small_b },
+	{ 0x02FD8C, "203C00008000", "203C00008000", 0x02FD92, h_hist_big_p },
+	{ 0x02FE0A, "203C00020000", "203C00020000", 0x02FE10, h_hist_big_b },
+	{ 0x02FEC8, "0C3900030020E45F", "0C3900030020E45F", 0x02FED0, h_hist_option },
+	{ 0x02FBE6, "08150004", "08150004", 0x02FBEA, h_hist_death },
+	/* test 31 part B: B6 HITBOX SIZE - scale player hw/hh in collision (optional) */
+	{ 0x0098BE, "4C9B000F", "4C9B000F", 0x0098C2, h_hb_enemy },       /* movem.w (A3)+,D0-D3 */
+	{ 0x0099D6, "DC5B", "DC5B", 0x0099D8, h_hb_bullet_hw },            /* add.w (A3)+,D6 */
+	{ 0x0099EC, "DC5B", "DC5B", 0x0099EE, h_hb_bullet_hh },            /* add.w (A3)+,D6 */
 };
 enum { NHOOKS = sizeof hooks / sizeof hooks[0] };
 _Static_assert((int)NHOOKS <= (int)TRAMP_MAX_HOOKS, "tramp_of holds every hook");
@@ -753,6 +831,14 @@ static int install_hooks(uint8_t *p, const char *name)
 		uint8_t old[16], tr[16];
 		const int n = hexbytes(hooks[i].old, old), m = hexbytes(hooks[i].tramp, tr);
 		if (memcmp(p + hooks[i].site, old, n)) {
+			if (hooks[i].site == 0x038410 || hooks[i].site == 0x0098BE || hooks[i].site == 0x0099D6 ||
+			    hooks[i].site == 0x0099EC || hooks[i].site == 0x02FFF8 || hooks[i].site == 0x02FD24 ||
+			    hooks[i].site == 0x02FD8C || hooks[i].site == 0x02FE0A || hooks[i].site == 0x02FEC8 ||
+			    hooks[i].site == 0x02FBE6) { /* optional hooks (cheatfx + history) */
+				LOG("fe: %s: hook site %06X holds other bytes (hook skipped)", name, (unsigned)hooks[i].site);
+				tramp_of[i] = 0;
+				continue;
+			}
 			LOG("fe: %s: hook site %06X holds other bytes", name, (unsigned)hooks[i].site);
 			return -1;
 		}
@@ -770,6 +856,7 @@ static int install_hooks(uint8_t *p, const char *name)
 		p[hooks[i].site] = ILLEGAL >> 8;
 		p[hooks[i].site + 1] = ILLEGAL & 0xFF;
 	}
+	tramp_used = t;
 	return 0;
 }
 
@@ -811,6 +898,12 @@ static uint16_t dsw_for(int m)
 	return service_on ? (uint16_t)(d | 1) : d;
 }
 
+/* test 32 (user): CONTINUES OFF = DSWC Allow_Continue bit set (MAME SW3:!4, 0x08) */
+static uint8_t dswc_for(void)
+{
+	return host.continues ? DSWC : (uint8_t)(DSWC | 0x08);
+}
+
 /* test 21: the test menu is over when the game reaches the attract's opening or its title (the hooks 0x1AD8 / 0x1AEA):
  * back to the front end, the service bit off at once, the rankings put back from the files at the title (as a MODE
  * change does, switch_program) */
@@ -819,7 +912,7 @@ static void service_exit(void)
 	if (!service_on)
 		return;
 	service_on = 0;
-	br_set_dips(dsw_for(prog_now), DSWC);
+	br_set_dips(dsw_for(prog_now), dswc_for());
 	rk_load_due = 1;
 	rk_def_ok = 0;
 	snap_taken = not_kept = 0;
@@ -837,7 +930,7 @@ static void switch_program(int m)
 	br_hold_main(0);
 	br_reset();
 	chasehud_reset();
-	br_set_dips(dsw_for(m), DSWC);
+	br_set_dips(dsw_for(m), dswc_for());
 	booting = 1;
 	resetting = 0;
 	rk_load_due = 1;
@@ -967,6 +1060,8 @@ static uint32_t h_credit(void)
 	active = 0;
 	title_keep = 0;
 	switch_hush = 0;
+	end_protect = 0;
+	end_protect_logged = 0;
 	run_special = 0;                /* (a demonstration's or TRAINING's run is never ADVANCE SPECIAL) */
 	if (!(br_rd8(CREDIT_P1) | br_rd8(CREDIT_P2))) {
 		LOG("fe: the title timed out: demonstration");
@@ -990,11 +1085,13 @@ static uint32_t h_credit(void)
 	not_kept = 0;
 	invuln = 0;
 	credit_flags();
+	magnet_diag_medal_count = 0;
+	hist_run_start();
 	if (!practice || !replay)
 		team_captured = 0;
 	if (!practice)
 		restore_team = replay = 0;
-	br_set_dips(dsw_for(prog_now), DSWC);
+	br_set_dips(dsw_for(prog_now), dswc_for());
 	swallow = 0;                    /* (a replay starts with none, as its playback does) */
 	LOG("fe: credit: %s%s%s%s%s, DSW %04X (board frame %u)", prog_now == FE_CHASE ? "CHASE!" : "ORIGINAL",
 		practice ? " PRACTICE" : "", red && !practice ? " (score invalid: " : "",
@@ -1075,6 +1172,153 @@ static uint32_t h_secret(void)
 	return 0;
 }
 
+/* test 31 part B: B5 MEDAL PENALTY - a missed medal at 0x38410 (clr.b $20E459.l).
+ * DEFAULT = original clear. 5 DOWN / 3 DOWN: rung -> max(rung-2*N,0), rung odd treated as 0x24. */
+static uint32_t h_medal_miss(void)
+{
+	/* test 33: magnet diagnostic log */
+	if (cfx.magnet && magnet_diag_medal_count < 300) {
+		const uint32_t a6 = br_reg(M68K_REG_A6) & 0xFFFFFF;
+		const uint32_t a4 = br_reg(M68K_REG_A4) & 0xFFFFFF;
+		const uint32_t h = (uint32_t)br_rd16(a6 + 2) << 16 | br_rd16(a6 + 4);
+		const int16_t y = rd16s(a6 + 0x26);
+		const int16_t x = rd16s(a6 + 0x28);
+		const int16_t o1e = rd16s(a6 + 0x1E);
+		const int16_t o22 = rd16s(a6 + 0x22);
+		const int16_t p1y = rd16s(0x2040AC);
+		const int16_t p1x = rd16s(0x2040AE);
+		LOG("magnet-diag: medal miss a6 %06X a4 %06X h %06X y %d x %d o1E %d o22 %d p1y %d p1x %d",
+		    (unsigned)a6, (unsigned)a4, (unsigned)h, y, x, o1e, o22, p1y, p1x);
+		magnet_diag_medal_count++;
+	}
+	
+	hist_medal_lost(-1, br_reg(M68K_REG_A4) & 0xFFFFFF);
+	if (cfx.penalty == 0 || pb_on || !in_credit())
+		return 0;
+	return cheatfx_medal_miss(cfx.penalty) ? 0x038416 : 0; /* past clr.b, into addq.b #1,$20E45C.l */
+}
+
+static int hist_side(void)
+{
+	const uint32_t a6 = br_reg(M68K_REG_A6) & 0xFFFFFF;
+	return a6 == P2 ? 1 : 0;
+}
+
+static uint32_t h_hist_medal(void)
+{
+	hist_pickup(HIST_MEDAL, hist_side(), br_reg(M68K_REG_A4) & 0xFFFFFF);
+	return 0;
+}
+
+static uint32_t h_hist_small_b(void)
+{
+	hist_pickup(HIST_SMALL_B, hist_side(), br_reg(M68K_REG_A4) & 0xFFFFFF);
+	return 0;
+}
+
+static uint32_t h_hist_big_p(void)
+{
+	hist_pickup(HIST_BIG_P, hist_side(), br_reg(M68K_REG_A4) & 0xFFFFFF);
+	return 0;
+}
+
+static uint32_t h_hist_big_b(void)
+{
+	hist_pickup(HIST_BIG_B, hist_side(), br_reg(M68K_REG_A4) & 0xFFFFFF);
+	return 0;
+}
+
+static uint32_t h_hist_option(void)
+{
+	hist_pickup(HIST_OPTION, hist_side(), br_reg(M68K_REG_A4) & 0xFFFFFF);
+	return 0;
+}
+
+static uint32_t h_hist_death(void)
+{
+	hist_death(hist_side());
+	return 0;
+}
+
+/* test 31 part B: B6 HITBOX SIZE - scale player hw/hh in collision. */
+static uint32_t h_hb_enemy(void)
+{
+	if (!(cfx.hitbox_pct != 100 && !pb_on && in_credit()))
+		return 0;
+	uint32_t a3 = br_reg(M68K_REG_A3);
+	uint16_t hw = br_rd16(a3 + 0), dx = br_rd16(a3 + 2), hh = br_rd16(a3 + 4), dy = br_rd16(a3 + 6);
+	hw = cheatfx_scale_hw(hw, cfx.hitbox_pct);
+	hh = cheatfx_scale_hw(hh, cfx.hitbox_pct);
+	/* movem.w (A3)+,D0-D3 sign-extends each word to the whole register: write the full values */
+	br_set_reg(M68K_REG_D0, (uint32_t)(int32_t)(int16_t)hw);
+	br_set_reg(M68K_REG_D1, (uint32_t)(int32_t)(int16_t)dx);
+	br_set_reg(M68K_REG_D2, (uint32_t)(int32_t)(int16_t)hh);
+	br_set_reg(M68K_REG_D3, (uint32_t)(int32_t)(int16_t)dy);
+	br_set_reg(M68K_REG_A3, a3 + 8);
+	return 0x0098C2;
+}
+
+static uint32_t hb_bullet_add(int hh)
+{
+	if (!(cfx.hitbox_pct != 100 && !pb_on && in_credit()))
+		return 0;
+	uint32_t a3 = br_reg(M68K_REG_A3);
+	uint16_t v = br_rd16(a3);
+	v = cheatfx_scale_hw(v, cfx.hitbox_pct);
+	uint32_t d6 = br_reg(M68K_REG_D6);
+	uint16_t d6w = (uint16_t)(d6 + v);
+	br_set_reg(M68K_REG_D6, (d6 & 0xFFFF0000u) | d6w);
+	br_set_reg(M68K_REG_A3, a3 + 2);
+	/* no Bcc follows directly after add.w (sub.w does), so leave SR flags untouched */
+	return hh ? 0x0099EE : 0x0099D8;
+}
+
+static uint32_t h_hb_bullet_hw(void)
+{
+	if (!(cfx.hitbox_pct != 100 && !pb_on && in_credit()))
+		return 0;
+	return hb_bullet_add(0);
+}
+
+static uint32_t h_hb_bullet_hh(void)
+{
+	if (!(cfx.hitbox_pct != 100 && !pb_on && in_credit()))
+		return 0;
+	return hb_bullet_add(1);
+}
+
+/* test 32 (B2): save one history record (clears the module's dirty flag via hist_get). */
+static void hist_save(int mode)
+{
+	const uint8_t *b;
+	size_t n;
+	const char *fn = mode == HIST_CHASE ? "history_chase.bin" : "history_arcade.bin";
+	if (!hist_get(mode, &b, &n))
+		return;
+	if (plat.save)
+		plat.save(fn, b, n);
+	hist_save_t = 0;
+	LOG("history: %s saved", mode == HIST_CHASE ? "CHASE!" : "ARCADE");
+}
+
+/* test 32 (B2): save both records when dirty (run end / EXIT / 5 min). hist_get clears dirty. */
+static void hist_flush_dirty(void)
+{
+	const uint8_t *b0, *b1;
+	size_t n0, n1;
+	if (!hist_dirty())
+		return;
+	hist_get(HIST_ARCADE, &b0, &n0);
+	hist_get(HIST_CHASE, &b1, &n1);
+	if (plat.save) {
+		plat.save("history_arcade.bin", b0, n0);
+		plat.save("history_chase.bin", b1, n1);
+	}
+	hist_save_t = 0;
+	LOG("history: ARCADE saved");
+	LOG("history: CHASE! saved");
+}
+
 /* 0x1B18, the game returned: RESTART, a practice's end page, or the name entry (spec 1.6, 2.4). */
 static uint32_t h_after_game(void)
 {
@@ -1097,6 +1341,11 @@ static uint32_t h_after_game(void)
 		credit_flags();                 /* test 13: a new run, a new replay (ibara360's FULL RESTART) */
 		return 0x1B12;
 	}
+	{
+		const int eligible = !practice && !pb_on && !cheats_on();
+		hist_run_end(eligible);
+		hist_flush_dirty(); /* test 32 (B2): save at run end when dirty */
+	}
 	if (practice) {
 		practice = 0;
 		br_wr8(ATTRACT, 0x80);
@@ -1115,6 +1364,12 @@ static uint32_t h_after_game(void)
 		rk_restore_snapshot();
 		LOG("fe: QUIT TO TITLE: no results (board frame %u)", (unsigned)br_frame_count());
 		return 0x1B22;
+	}
+	/* test 32 (user): STAFF ROLL PROTECTED - ending/staff roll/name entry window starts */
+	end_protect = 1;
+	if (!host.staff_skip && !end_protect_logged) {
+		LOG("fe: ending: START protected");
+		end_protect_logged = 1;
 	}
 	return 0;
 }
@@ -1142,6 +1397,14 @@ static void team_capture(void)
 		team[i] = br_rd16(TEAM + i * 2);
 	team_captured = 1;
 	LOG("fe: team %04X %04X %04X %04X", team[0], team[1], team[2], team[3]);
+	/* H1: latch the chosen team for history at the same moment (the words the log shows) */
+	hist_team_chosen(0, team);
+	{
+		uint16_t t2[4];
+		for (int i = 0; i < 4; i++)
+			t2[i] = br_rd16(P2 + 0x1A + i * 2);
+		hist_team_chosen(1, t2);
+	}
 }
 
 /* test 25 (user: white / black cars at a TRAINING start, D:/obs/2026-11-13 13-50-22.mp4): the game loads the stage's
@@ -1223,6 +1486,11 @@ static uint32_t h_power(void)
 /* 0x13F4E, "anyone to enter a name?": not for a credit whose score is not kept (spec 5.3). */
 static uint32_t h_name_entry(void)
 {
+	static int name_entry_logged;
+	if (!name_entry_logged) {
+		LOG("fe: name entry");
+		name_entry_logged = 1;
+	}
 	/* test 29 (user: the initials screen scrolls after a GAME OVER in a scrolling part of a stage): the stage's
 	 * scroll speed and target speed (0x2034C8 / 0x2034D0 long, the other axis 0x2034D4 / 0x2034D8 word; the
 	 * game's own reset at 0x6F68 clears them) were left running, and the entry's background follows that scroll
@@ -1233,6 +1501,12 @@ static uint32_t h_name_entry(void)
 	br_wr16(0x2034D2, 0);
 	br_wr16(0x2034D4, 0);
 	br_wr16(0x2034D8, 0);
+	/* test 32 (user): STAFF ROLL PROTECTED covers through the name entry screen */
+	end_protect = 1;
+	if (!host.staff_skip && !end_protect_logged) {
+		LOG("fe: ending: START protected");
+		end_protect_logged = 1;
+	}
 	if (not_kept) {
 		br_wr16(P1, 0);
 		br_wr16(P2, 0);
@@ -1252,11 +1526,39 @@ static uint32_t h_text_dma(void)
 	return 0;
 }
 
-/* 0x2FC1A, a rider hit: INVULNERABLE takes the arcade's own invincibility path (spec 2.5); test 14: TRAINING's
- * INVINCIBLE in a training run too; test 17: the DEBUG MENU's INVINCIBILITY in a credit (not a replay's playback) */
+/* 0x2FC1A, a rider hit: INVULNERABLE / CHEATS take the arcade's own invincibility path; test 31 (user): AUTOBOMB */
 static uint32_t h_hit(void)
 {
-	return invuln || (practice && tr.inv) || (db_inv && !pb_on && in_credit()) ? 0x2FC24 : 0;
+	if (pb_on || !in_credit())
+		return invuln ? 0x2FC24 : 0;
+	if (invuln || ch_inv)
+		return 0x2FC24;
+	/* test 31 (user): AUTOBOMB - skip the death and arm a 1-release/3-press BOMB input */
+	if (ab_armed)
+		return 0x2FC24;
+	if (ch_autobomb) {
+		const uint8_t flags = br_rd8(P1);
+		const int bombs = br_rd8(P1 + PL_BOMBS);
+		const int gauge = br_rd8(P1 + PL_GAUGE);
+		if (bombs > 0 && !(flags & 0x10) && gauge != 0x28) {
+			ab_armed = 1;
+			ab_guard = 30;
+			ab_seq = 4;             /* 1 frame released, then 3 pressed */
+			LOG("fe: CHEATS: AUTOBOMB (BOMBS %d)", bombs);
+			return 0x2FC24;
+		}
+	}
+	return 0;
+}
+
+static void cfx_log(const char *fmt, ...)
+{
+	char b[256];
+	va_list ap;
+	va_start(ap, fmt);
+	vsnprintf(b, sizeof b, fmt, ap);
+	va_end(ap);
+	LOG("%s", b);
 }
 
 /* ---- init ---- */
@@ -1265,6 +1567,8 @@ int fe_init(const FePlatform *p, uint8_t *progs[2])
 	plat = *p;
 	prog[0] = progs[0];
 	prog[1] = progs[1];
+	cheatfx_set_log(cfx_log);
+	cheatfx_reset();
 	if (install_hooks(prog[FE_CHASE], "CHASE!") || install_hooks(prog[FE_ORIGINAL], "ORIGINAL"))
 		return -1;
 	if (chasehud_patch(prog[FE_CHASE]))
@@ -1274,16 +1578,26 @@ int fe_init(const FePlatform *p, uint8_t *progs[2])
 	rk_load_files();
 	apply_language();
 	apply_volumes();
+	if (plat.log)
+		hist_set_log(plat.log);
+	{
+		for (int m = 0; m < HIST_MODES; m++) {
+			static uint8_t hbuf[HIST_BYTES];
+			const char *fn = m == HIST_CHASE ? "history_chase.bin" : "history_arcade.bin";
+			const int n = plat.load ? plat.load(fn, hbuf, HIST_BYTES) : -1;
+			hist_init(m, n > 0 ? hbuf : NULL, n > 0 ? (size_t)n : 0);
+		}
+	}
 	br_set_hook(fe_hook);
 	prog_now = host.mode;
 	br_set_program(prog[prog_now]);
 	br_reset();
 	chasehud_reset();
-	br_set_dips(dsw_for(prog_now), DSWC);
+	br_set_dips(dsw_for(prog_now), dswc_for());
 	booting = 1;
 	rk_load_due = 1;
-	LOG("fe: %d hooks in both programs; MODE %s, SCREEN %d, GADGETS %d, continues %d, commands %d %d %X, settings %d%d%d%d",
-		NHOOKS, prog_now == FE_CHASE ? "CHASE!" : "ORIGINAL", host.screen, host.gadgets, opt.continues, opt.cmd[0],
+	LOG("fe: %d hooks in both programs; trampolines end %06X; MODE %s, SCREEN %d, GADGETS %d, continues %d, commands %d %d %X, settings %d%d%d%d",
+		NHOOKS, (unsigned)tramp_used, prog_now == FE_CHASE ? "CHASE!" : "ORIGINAL", host.screen, host.gadgets, opt.continues, opt.cmd[0],
 		opt.cmd[1], opt.cmd[2], opt.gs[0], opt.gs[1], opt.gs[2], opt.gs[3]);
 	return 0;
 }
@@ -1498,6 +1812,14 @@ static void open_replays(void)
 	ovl_open(OV_REPLAYS);
 }
 
+static void open_hist(void)
+{
+	hist_ov_mode = prog_now == FE_CHASE ? HIST_CHASE : HIST_ARCADE;
+	hist_ov_page = 0;
+	ov_cur[OV_HIST] = 0;
+	ovl_open(OV_HIST);
+}
+
 static int open_manual(void)
 {
 	const int n = man_pages[host.language];
@@ -1510,7 +1832,7 @@ static int open_manual(void)
 	return 1;
 }
 
-/* test 21 (user: "service menu ... enters the arcade's own test mode"): the DEBUG MENU's SERVICE MENU. The board is reset
+/* test 21 (user: "service menu ... enters the arcade's own test mode"): OTHER SETTINGS' SERVICE MENU. The board is reset
  * with the service bit in its DIPs (dsw_for), so the boot goes into the test menu (GAME MODE, DIP SWITCH SETTING, TEXT /
  * OBJECT / CHARACTER / MAP / SOUND / ADPCM TEST); service_frame drives it with the pad until service_exit. */
 static void service_enter(void)
@@ -1521,7 +1843,7 @@ static void service_enter(void)
 	service_on = 1;
 	active = 0;
 	br_hold_main(0);
-	br_set_dips(dsw_for(prog_now), DSWC);
+	br_set_dips(dsw_for(prog_now), dswc_for());
 	br_reset();
 	chasehud_reset();
 	booting = 1;
@@ -1534,12 +1856,12 @@ static void service_enter(void)
 
 static void draw_title_page(void)
 {
-	static const char *const names[TM_ROWS] = { "PLAY", "TRAINING", "LOAD STATE", "REPLAY DATA", "OPTIONS", "EXIT" };
+	static const char *const names[TM_ROWS] = { "PLAY", "TRAINING", "LOAD STATE", "REPLAY DATA", "BATTLE HISTORY", "OPTIONS", "EXIT" };
 	/* (test 18: two lines of 18 letters at the plain menu's 2x; the user's PLAY line, the others cut to fit) */
 	/* test 25 (user): English help lines in ibara360's style */
 	static const char *const helps[TM_ROWS] = { "START A RUN", "PRACTICE AND\nIMPROVE YOUR SCORE",
-		"CONTINUE FROM A\nSAVE STATE", "WATCH RECORDED\nREPLAYS", "SCREEN, GADGETS,\nCONTROLS, SOUND",
-		"BACK TO THE\nDASHBOARD" }; /* test 27 (user): GADGETS (18 letters a line) */
+		"CONTINUE FROM A\nSAVE STATE", "WATCH RECORDED\nREPLAYS", "TOTALS OF ALL\nYOUR RUNS", "SCREEN, GADGETS,\nCONTROLS, SOUND",
+		"BACK TO THE\nDASHBOARD" }; /* test 32 (user): A6 shorter helps */
 	if (launch_t < 0 && exit_t < 0 && !ovl) {
 		m_begin(168, 0, "%s", "");
 		J->hm_plain = 1;
@@ -1565,7 +1887,7 @@ static const char *mode_help(int special)
 		return "ROMHACK DEVELOPED FOR N64\nAND PS VITA, OCTOBER 2026";
 	if (host.mode == FE_ORIGINAL && !(special && host.special))
 		return "VERSION B,\nFEBRUARY 13, 1998";
-	return "ADVANCE COURSE, EVERY SECRET\nBOSS'S CONDITION MET";
+	return "ADVANCE COURSE, EVERY\nSECRET BOSS CONDITION MET";
 }
 
 static void play_build(void)
@@ -1580,7 +1902,7 @@ static void play_build(void)
 	if (dips && gs_any() && opt_cur != PL_DIPS)
 		r->value_c = FE_C_RED;
 	/* test 27 (user): help lines, per-mode MODE help */
-	static const char *const helps[PL_ROWS] = { "PLAY WITH THE SETTINGS BELOW",
+	static const char *const helps[PL_ROWS] = { "PLAY WITH THESE SETTINGS",
 		"", "DIFFICULTY, TIMER, LIVES\nAND BONUS LIFE" };
 	m_help(FE_C_CYAN, opt_cur == PL_START && starting ? "CHANGING THE MODE..." :
 		opt_cur == PL_DIPS && !dips ? "ORIGINAL GAME ONLY" :
@@ -1650,7 +1972,7 @@ static void play_input(int up, int down, int left, int right, uint16_t press)
 /* Test 14 (user: "remake the training menu in the same style" as ibara360's): one page, ibara360's TRAINING rows in
  * its grammar: START RUN, the run's MODE and TEAM, STAGE and START AT BOSS (the N64 PRACTICE's 25 entries: a stage's
  * start or one of its bosses, the secret bosses as their own STAGE), the run's LIVES / BOMBS / SHOT POWER / RANK
- * (written by tr_frame), INVINCIBLE, INFINITE BOMBS, GAME SPEED, HITBOX (the DEBUG MENU's setting) and DIP SWITCHES.
+ * (written by tr_frame), INVINCIBLE, INFINITE BOMBS, GAME SPEED, HITBOX (CHEATS' setting) and DIP SWITCHES.
  * START plays from any row; A on a value row is its next value, LB / RB RANK in tens. A run's GAME OVER, its stage's
  * end and the training pause's QUIT TO TRAINING bring the page back (test 9's RETRY / SELECT STAGE page is gone:
  * START RUN is the retry). The page's values stay for the session and go into save states. */
@@ -1671,8 +1993,7 @@ static int tr_pack(void)
 	/* (test 15: TEAM SAME keeps test 14's bit 24, the other TEAM values bits 26-28; the PLAYER page's riders, formation,
 	 * fragments and options stay out: no save states in TRAINING since test 15) */
 	return TR_PACKED | tr.stage | tr.boss << 4 | tr.lives << 8 | tr.bombs << 12 | tr.shot << 16 | tr.speed << 20 |
-		tr.inv << 22 | tr.infb << 23 | (tr.team == TT_SAME) << 24 | tr_quit_title << 25 |
-		(tr.team == TT_SAME ? 0 : tr.team) << 26 | tr.infl << 29;
+		(tr.team == TT_SAME) << 24 | tr_quit_title << 25 | (tr.team == TT_SAME ? 0 : tr.team) << 26;
 }
 
 static void tr_unpack(int a, int rank)
@@ -1683,9 +2004,6 @@ static void tr_unpack(int a, int rank)
 	tr.bombs = a >> 12 & 15;
 	tr.shot = a >> 16 & 15;
 	tr.speed = a >> 20 & 3;
-	tr.inv = a >> 22 & 1;
-	tr.infb = a >> 23 & 1;
-	tr.infl = a >> 29 & 1;
 	tr.team = a >> 24 & 1 ? TT_SAME : (a >> 26 & 7) < TT_N ? a >> 26 & 7 : TT_CHOOSE;
 	tr_quit_title = a >> 25 & 1;
 	tr.rank = rank;
@@ -1768,27 +2086,23 @@ static void tr_build(void)
 		snprintf(v[TR_RANK], sizeof v[0], "DEFAULT");
 	else
 		snprintf(v[TR_RANK], sizeof v[0], "%d%%", tr.rank);
-	snprintf(v[TR_INV], sizeof v[0], "%s", tr.inv ? "ON" : "OFF");
-	snprintf(v[TR_INFL], sizeof v[0], "%s", tr.infl ? "ON" : "OFF");
-	snprintf(v[TR_INFB], sizeof v[0], "%s", tr.infb ? "ON" : "OFF");
 	snprintf(v[TR_SPEED], sizeof v[0], "%d%%", tr_speed_pct[tr.speed]);
-	snprintf(v[TR_HITBOX], sizeof v[0], "%s", hitbox_names[host.hitbox]);
 	if (host.mode == FE_ORIGINAL && gs_any())
 		snprintf(v[TR_DIPS], sizeof v[0], "CHANGED");
 	static const char *const names[TR_ROWS] = { "START RUN", "MODE", "PLAYER EDIT", "STAGE", "START AT BOSS", "MEDAL", "RANK",
-		"INVINCIBLE", "INFINITE LIVES", "INFINITE BOMBS", "GAME SPEED", "HITBOX", "DIP SWITCHES" };
+		"GAME SPEED", "DIP SWITCHES" };
 	for (int i = 0; i < TR_ROWS; i++) {
 		FeRow *r = m_row(names[i], v[i][0] ? v[i] : NULL, i == tr_cur, tr_row_grey(i), v[i][0] && i != TR_DIPS);
 		if (i == TR_DIPS && v[i][0] && tr_cur != i)
 			r->value_c = FE_C_RED;
 	}
 	/* test 27 (user): TRAINING page helps (ibara360's wording); TR_MODE picked by mode_help(0) */
-	static const char *const helps[TR_ROWS] = { "PLAY WITH THE SETTINGS BELOW\nNO SCORES, INITIALS OR REPLAYS", "",
-		"CHANGE TEAM, RIDERS AND\nSTARTING LIVES, BOMBS, POWER", "CHANGE STAGE",
-		"SKIP TO ONE OF THE STAGE'S\nBOSSES (OFF = STAGE START)", "STARTING MEDAL VALUE",
-		"DEFAULT = NATURAL RANK INCREASE\n% = LOCKED (LB/RB 10%)",
-		"TOGGLE INVINCIBILITY", "TOGGLE INFINITE LIVES", "TOGGLE INFINITE BOMBS", "CHANGE GAME SPEED\n(THE MUSIC KEEPS ITS SPEED)",
-		"PLAYER = THE SHIP'S HITBOX\nALL = PLAYER/ENEMY/BULLET HITBOXES", "DIFFICULTY, TIMER, LIVES\nAND BONUS LIFE" };
+	static const char *const helps[TR_ROWS] = { "PLAY WITH THESE SETTINGS\nNO SCORES OR REPLAYS", "",
+		"EDIT TEAM, RIDERS,\nLIVES, BOMBS, POWER", "CHANGE STAGE",
+		"SKIP TO A STAGE BOSS\nOFF = STAGE START", "STARTING MEDAL VALUE",
+		"DEFAULT = NATURAL RANK\n% = LOCKED (LB/RB 10%)",
+		"CHANGE GAME SPEED\nMUSIC KEEPS ITS SPEED",
+		"DIFFICULTY, TIMER, LIVES\nAND BONUS LIFE" };
 	m_help(FE_C_CYAN, tr_cur == TR_START && starting ? "CHANGING THE MODE..." :
 		tr_cur == TR_DIPS && host.mode != FE_ORIGINAL ? "ORIGINAL GAME ONLY" :
 		tr_cur == TR_MODE ? mode_help(0) :
@@ -1847,8 +2161,8 @@ static void player_build(void)
 	/* test 27 (user): PLAYER EDIT helps */
 	static const char *const helps[PR_ROWS] = { "", "", "", "", "", "", "",
 		"STARTING FORMATION\n(GAREGGA SHIPS ONLY)",
-		"STARTING LIVES", "STARTING BOMBS (EACH RIDER)", "STARTING BOMB FRAGMENTS\n(40 FRAGMENTS = 1 BOMB)",
-		"STARTING SHOT POWER LEVEL", "STARTING OPTIONS\n(NONE OR AN OPTION LEVEL)" };
+		"STARTING LIVES", "STARTING BOMBS", "STARTING BOMB FRAGMENTS",
+		"STARTING SHOT POWER LEVEL", "STARTING OPTION LEVEL" };
 	static const char *const team_helps[TT_N] = { "GAME'S SELECT TYPE SCREEN",
 		"LAST TEAM USED", "SKIP TO SELECT TEAM", "SKIP TO TEAM EDIT", "SKIP TO RANDOM EDIT",
 		"SKIP TO SELECT PLAYER", "RIDERS CHOSEN BELOW" };
@@ -1857,12 +2171,12 @@ static void player_build(void)
 	else if (sp && cur == PR_RIDER)
 		m_help(FE_C_CYAN, "CHOOSE = GAME'S SCREEN, OR\nONE RIDER FOR EVERY LIFE");
 	else if (cur >= PR_RIDER && cur <= PR_TYPE3 && ((cur - PR_RIDER) & 1))
-		m_help(FE_C_CYAN, custom ? "COLOURS AND SPEED: A NORMAL,\nB SLOWER, C SLOWEST, D FASTEST" :
-			"COLOURS AND SPEED (A-D)\n(SETS TEAM TO CUSTOM)");
+		m_help(FE_C_CYAN, custom ? "A NORMAL, B SLOWER,\nC SLOWEST, D FASTEST" :
+			"COLORS AND SPEED (A-D)\n(SETS TEAM TO CUSTOM)");
 	else if (cur >= PR_RIDER && cur <= PR_TYPE3)
 		m_help(FE_C_CYAN, custom ? "TEAM'S RIDERS IN ORDER" : "TEAM'S RIDERS IN ORDER\n(SETS TEAM TO CUSTOM)");
 	else if (cur == PR_LIVES && host.mode == FE_ORIGINAL)
-		m_help(FE_C_CYAN, "STARTING LIVES\n(4 AT MOST IN ORIGINAL GAME)");
+		m_help(FE_C_CYAN, "STARTING LIVES\n(MAX 4 IN ORIGINAL)");
 	else
 		m_help(FE_C_CYAN, helps[cur]);
 	m_line(FE_C_GREEN, "%s", cur == PR_FRAGS ? "LEFT/RIGHT 1, LB/RB 10" : "LEFT/RIGHT CHANGE");
@@ -2038,10 +2352,10 @@ static void tr_frame(void)
 		LOG("fe: TRAINING: %d lives in CHASE!'s bank", tr_bank);
 		tr_bank = 0;
 	}
-	if (tr.infb && (f & 0x80))
+	if (ch_infb && (f & 0x80))
 		inf_bombs();
-	if (tr.infl && (f & 0x80))
-		inf_lives();                    /* test 17: TRAINING's INFINITE LIVES (the DEBUG MENU's way) */
+	if (ch_infl && (f & 0x80))
+		inf_lives();                    /* test 31 (user): CHEATS apply in TRAINING runs too */
 	if (tr.rank != TR_RANK_GAME && (f & 0x80)) {
 		const uint32_t r = 0xFF0000u / 100 * (uint32_t)(100 - tr.rank);
 		br_wr16(RANK_NOW, (uint16_t)(r >> 16));
@@ -2062,7 +2376,7 @@ static void tr_frame(void)
 	}
 }
 
-/* Test 16: the DEBUG MENU's INFINITE LIVES / INFINITE BOMBS, each frame of a credit while P1 flies (not in a replay's
+/* Test 16: INFINITE LIVES / INFINITE BOMBS (test 31: CHEATS), each frame of a credit while P1 flies (not in a replay's
  * playback). Lives (work/t14/r1/REPORT.md 1, 0x2FA32): a death marks the first team word equal to the flying pilot's
  * (bit 0) and the next word flies; it is GAME OVER only when that word is the last (TEAMSZ). So: no word marked, and
  * a pilot flying from the last slot only is moved to the front (the others after it, their order kept). */
@@ -2096,14 +2410,64 @@ static void inf_lives(void)
 	br_wr8(P1 + PL_REPAINT, (uint8_t)(br_rd8(P1 + PL_REPAINT) | 0x10));   /* the team icons */
 }
 
+/* test 31 (user): FIXED RANK - latch at the first P1-flying frame, write back every frame P1 flies */
+static void ch_rank_apply(void)
+{
+	uint32_t r = ch_rank_val;
+	/* test 31 (user): TRAINING's own RANK row wins in TRAINING - latch the training value */
+	if (practice && tr.rank != TR_RANK_GAME)
+		r = 0xFF0000u / 100 * (uint32_t)(100 - tr.rank);
+	br_wr16(RANK_NOW, (uint16_t)(r >> 16));
+	br_wr16(RANK_NOW + 2, (uint16_t)r);
+	if (rd32(RANK_CAP) < r) {
+		br_wr16(RANK_CAP, (uint16_t)(r >> 16));
+		br_wr16(RANK_CAP + 2, (uint16_t)r);
+	}
+}
+
+/* test 31 (user): CHEATS per-frame - INFINITE LIVES/BOMBS, FIXED RANK, AUTOBOMB guard */
 static void db_frame(void)
 {
-	if (pb_on || !(br_rd8(P1) & 0x80))
+	if (pb_on)
 		return;
-	if (db_bombs)
+	/* test 31 (user): AUTOBOMB guard - protect until bomb bit 4 seen or 30 frames pass */
+	if (ab_armed) {
+		if (br_rd8(P1) & 0x10) {
+			ab_armed = 0;
+			ab_guard = 0;
+			ab_seq = 0;
+		} else if (ab_guard > 0) {
+			ab_guard--;
+			if (ab_guard == 0) {
+				ab_armed = 0;
+				ab_seq = 0;
+				LOG("fe: CHEATS: AUTOBOMB DID NOT START");
+			}
+		}
+	}
+	if (ab_seq > 0) {
+		ab_press_frame = (ab_seq == 4) ? -1 : 1;   /* 1 frame released, then 3 pressed */
+		ab_seq--;
+	}
+	if (!(br_rd8(P1) & 0x80))
+		return;
+	if (ch_infb)
 		inf_bombs();
-	if (db_lives)
+	if (ch_infl)
 		inf_lives();
+	/* test 31 (user): FIXED RANK - latch once per credit/run, write back before the board frame */
+	if (ch_fixrank) {
+		if (!ch_rank_latched) {
+			ch_rank_val = (practice && tr.rank != TR_RANK_GAME) ?
+				0xFF0000u / 100 * (uint32_t)(100 - tr.rank) : rd32(RANK_NOW);
+			ch_rank_latched = 1;
+			if (!ch_rank_logged) {
+				LOG("fe: CHEATS: RANK FIXED AT %08X", (unsigned)ch_rank_val);
+				ch_rank_logged = 1;
+			}
+		}
+		ch_rank_apply();
+	}
 }
 
 /* the training run starts (START RUN, or START on any row): test 9's RETRY with SAME, the team select with CHOOSE */
@@ -2125,10 +2489,10 @@ static void tr_start(void)
 	phase = 2;
 	start_pulse();
 	LOG("fe: TRAINING %d %s (%s; team %s%s, riders %d%c %d%c %d%c, form %d, lives %d, bombs %d, frags %d, shot %d, "
-		"opts %d, rank %d, inv %d, infl %d, infb %d, speed %d%%, hitbox %d)", prac_target, prac_name(prac_target),
+		"opts %d, rank %d, speed %d%%, hitbox %d)", prac_target, prac_name(prac_target),
 		mode_word(prog_now), tr_team_names[tr_team_eff()], tr_solo() ? " (RIDER 1 ALONE)" : "", tr.pilot[0], 'A' + tr.type[0], tr.pilot[1], 'A' + tr.type[1],
-		tr.pilot[2], 'A' + tr.type[2], tr.form, tr.lives, tr.bombs, tr.frags, tr.shot, tr.opts, tr.rank, tr.inv,
-		tr.infl, tr.infb, tr_speed_pct[tr.speed], host.hitbox);
+		tr.pilot[2], 'A' + tr.type[2], tr.form, tr.lives, tr.bombs, tr.frags, tr.shot, tr.opts, tr.rank,
+		tr_speed_pct[tr.speed], host.hitbox);
 }
 
 /* a value row's step d (+1 RIGHT / A, -1 LEFT; RANK +-10 for LB / RB) */
@@ -2162,14 +2526,7 @@ static void tr_step(int row, int d)
 			tr.rank = tr.rank + d < 0 ? 0 : tr.rank + d > 100 ? 100 : tr.rank + d;
 		tr_clamp();
 		break;
-	case TR_INV: tr.inv = !tr.inv; break;
-	case TR_INFL: tr.infl = !tr.infl; break;
-	case TR_INFB: tr.infb = !tr.infb; break;
 	case TR_SPEED: tr.speed = (tr.speed + TR_SPEEDS + d) % TR_SPEEDS; break;
-	case TR_HITBOX:
-		host.hitbox = (host.hitbox + HITBOX_MODES + d) % HITBOX_MODES;
-		host_dirty = 1;
-		break;
 	}
 }
 
@@ -2208,22 +2565,24 @@ static void tr_input(int up, int down, int left, int right, uint16_t press)
 }
 
 /* ---- OPTIONS and its pages (over the title or the pause menu) ---- */
-enum { O_SCREEN, O_GADGETS, O_CONTROLS, O_COMMANDS, O_SOUND, O_MANUAL, O_DEBUG, O_LOWLAG, O_LANG, O_IDS };
+/* test 32 (user): OTHER SETTINGS (was DEBUG MENU), LOW LATENCY/LANGUAGE moved there, MANUAL last in credit */
+enum { O_SCREEN, O_GADGETS, O_CONTROLS, O_COMMANDS, O_SOUND, O_OTHER, O_CHEATS, O_MANUAL, O_IDS };
 
-/* the rows there are now: DEBUG MENU outside a credit (as ibara360's pause OPTIONS has none) */
 static int opt_rows(int *id)
 {
 	int n = 0;
-	for (int i = 0; i < O_IDS; i++)
-		if (i != O_DEBUG || !in_credit())
-			id[n++] = i;
+	for (int i = 0; i < O_IDS; i++) {
+		if (in_credit() && (i == O_OTHER || i == O_CHEATS))
+			continue;
+		id[n++] = i;
+	}
 	return n;
 }
 
 static void options_build(void)
 {
 	static const char *const names[O_IDS] = { "GENERAL SCREEN", "GADGETS", "CONTROLS", "SECRET COMMANDS",
-		"SOUND", "MANUAL", "DEBUG MENU", "LOW LATENCY", "LANGUAGE" };
+		"SOUND", "OTHER SETTINGS", "CHEATS", "MANUAL" };
 	int id[O_IDS];
 	const int n = opt_rows(id);
 	int *cur = &ov_cur[OV_OPTIONS];
@@ -2235,12 +2594,7 @@ static void options_build(void)
 		m_begin(184, 16, "%s  OPTIONS", game_word(prog_now));
 	for (int i = 0; i < n; i++) {
 		const int r = id[i], sel = i == *cur;
-		if (r == O_LOWLAG)
-			m_row(names[r], host.low_lag ? "ON" : "OFF", sel, 0, 1);
-		else if (r == O_LANG)
-			m_row(names[r], host.language ? "JAPANESE" : "ENGLISH", sel, in_credit(), 1);
-		else
-			m_row(names[r], NULL, sel, r == O_MANUAL && !man_pages[host.language], 0);
+		m_row(names[r], NULL, sel, r == O_MANUAL && !man_pages[host.language], 0);
 	}
 	const char *help = "";
 	switch (id[*cur]) {
@@ -2248,26 +2602,23 @@ static void options_build(void)
 	case O_GADGETS: help = "ORIGINAL WORK BY BAF,\nOLIFANTE AND DUBS"; break; /* test 27 (user) */
 	case O_CONTROLS: help = "CUSTOMIZE CONTROLS"; break;
 	/* (test 15: lines of at most 27 letters, or the page misses 1.5x in OPTIONS' box and drops to 1x) */
-	/* test 27 (user): OPTIONS' SECRET COMMANDS help */
-	case O_COMMANDS: help = "BULLET COLORS, AUTOFIRE,\nSCORE BREAKDOWN"; break;
+	/* test 32 (user): SHOT FREQUENCY (was AUTOFIRE) */
+	case O_COMMANDS: help = "BULLET COLORS, SHOT\nFREQUENCY, SCORE BREAKDOWN"; break;
 	case O_SOUND: help = in_credit() ? "VOLUMES, MUTE" : "VOLUMES, MUTE, SOUND TEST"; break;
+	/* test 32 (user): OTHER SETTINGS (was DEBUG MENU); order per A3 */
+	case O_OTHER: help = "DEMO, SERVICE, RANKINGS,\nLATENCY, LANGUAGE"; break;
+	/* test 32 (user): CHEATS help (A6) */
+	case O_CHEATS: help = "CHEAT OPTIONS (NO SCORES,\nREPLAYS OR SAVES)"; break;
 	case O_MANUAL:
 		help = !man_pages[host.language] ? "NO BATRIDER360_MANUAL.BIN\nBESIDE THE XEX" :
-			host.language ? "THE JAPANESE MANUAL" : "THE ENGLISH MANUAL";
+			host.language ? "JAPANESE MANUAL" : "ENGLISH MANUAL";
 		break;
-	case O_DEBUG: help = "ATTRACT DEMO, SERVICE MENU,\nRANKINGS, DEFAULTS"; break; /* test 27 (user) */
-	/* test 25 (user): LOW LATENCY in OPTIONS, allowed in a credit */
-	case O_LOWLAG: help = "UP TO 2 FRAMES LESS LAG\nCAUSES SCREEN TEARING"; break;
-	case O_LANG: help = in_credit() ? "NOT DURING A CREDIT" : "THE GAME'S TEXTS AND\nTHE MANUAL"; break;
 	}
 	m_help(FE_C_CYAN, help);
 	/* test 27 review: why GADGETS don't show now (was GENERAL SCREEN's line) */
 	if (id[*cur] == O_GADGETS && host.gadgets && gadgets_off_why()[0])
 		m_line(FE_C_DIM, "%s", gadgets_off_why());
-	if (id[*cur] == O_LOWLAG || id[*cur] == O_LANG)
-		m_line(FE_C_GREEN, "LEFT/RIGHT CHANGE");
-	else
-		m_line(FE_C_GREEN, "A = CONFIRM");
+	m_line(FE_C_GREEN, "A = CONFIRM");
 	m_back();
 }
 
@@ -2285,24 +2636,16 @@ static void options_input(const FePad *pad)
 	}
 	if (ov_move(OV_OPTIONS, d, n))
 		return;
-	const int a = press & FE_A, any = a || (d & (FE_LEFT | FE_RIGHT));
+	const int a = press & FE_A;
 	switch (id[*cur]) {
 	case O_SCREEN: if (a) { ov_cur[OV_SCREEN] = 0; ovl_open(OV_SCREEN); } break;
-	/* test 27 (user): GADGETS back on the OPTIONS page */
 	case O_GADGETS: if (a) { ov_cur[OV_GADGETS] = 0; ovl_open(OV_GADGETS); } break;
 	case O_CONTROLS: if (a) { ov_cur[OV_CONTROLS] = 0; ovl_open(OV_CONTROLS); } break;
 	case O_COMMANDS: if (a) { ov_cur[OV_COMMANDS] = 0; ovl_open(OV_COMMANDS); } break;
 	case O_SOUND: if (a) { ov_cur[OV_SOUND] = 0; ovl_open(OV_SOUND); } break;
-	case O_DEBUG: if (a) { ov_cur[OV_DEBUG] = 0; rk_both = 0; ovl_open(OV_DEBUG); } break;
+	case O_OTHER: if (a) { ov_cur[OV_DEBUG] = 0; rk_prog = prog_now; hist_prog = prog_now; ovl_open(OV_DEBUG); } break; /* test 32: OTHER SETTINGS */
+	case O_CHEATS: if (a) { ov_cur[OV_CHEATS] = 0; ovl_open(OV_CHEATS); } break;
 	case O_MANUAL: if (a) open_manual(); break;
-	/* test 25 (user): LOW LATENCY, toggle, allowed in a credit */
-	case O_LOWLAG:
-		if (any) { host.low_lag = !host.low_lag; host_dirty = 1; }
-		break;
-	case O_LANG:
-		/* not in a credit: the program's text routine changes (a replay holds the LANGUAGE it began with) */
-		if (any && !in_credit()) { host.language = !host.language; apply_language(); host_dirty = 1; }
-		break;
 	}
 }
 
@@ -2344,9 +2687,9 @@ static void commands_build(void)
 	for (int i = 0; i < SC_ROWS; i++)
 		m_row(names[i], v[i], cur == i, i == SC_RATE && in_credit(), 1);
 	/* test 27 (user): SECRET COMMANDS helps */
-	static const char *const helps[SC_ROWS] = { "CHANGE NORMAL BULLET COLOR\nIN PLAY: START + RIGHT",
-		"CHANGE BALL BULLET COLOR\nIN PLAY: START + LEFT", "CHANGE MISSILE COLOR\nIN PLAY: START + DOWN",
-		"CHANGE AUTOFIRE SPEED\nIN PLAY: START + A / C", "SHOW EACH SCORE GAINED\nIN PLAY: START + B" };
+	static const char *const helps[SC_ROWS] = { "NORMAL BULLET COLOR\nIN PLAY: START + RIGHT",
+		"BALL BULLET COLOR\nIN PLAY: START + LEFT", "MISSILE COLOR\nIN PLAY: START + DOWN",
+		"SHOT FREQUENCY\nIN PLAY: START + A / C", "SHOW SCORE GAINED\nIN PLAY: START + B" };
 	m_help(FE_C_CYAN, cur == SC_RATE && in_credit() ? "NOT DURING A CREDIT\nIN PLAY: START + A / C" : helps[cur]);
 	m_line(FE_C_GREEN, "LEFT/RIGHT CHANGE");
 	m_back();
@@ -2500,18 +2843,15 @@ static void screen_build(void)
 		if (i == GS_STRENGTH && !host.scan && cur != i)
 			r->value_c = FE_C_DIM;
 	}
-	static const char *const rot_help[4] = { "ROTATE THE GAME WINDOW\nOFF = UPRIGHT TV",
-		"ROTATE THE GAME WINDOW\nTV'S TOP EDGE ON YOUR LEFT", "ROTATE THE GAME WINDOW\nTV'S TOP EDGE ON YOUR RIGHT",
-		"ROTATE THE GAME WINDOW\nWHOLE SCREEN UPSIDE DOWN" };
-	/* test 25 (user): English help lines in ibara360's style */
-	static const char *const helps[GS_ROWS] = { "INTEGER = SHARP, FULL = FULL HEIGHT\nCUSTOM = MANUALLY ADJUST",
-		"CUSTOM SCREEN ZOOM RATE\nA = RESET", "CUSTOM HORIZONTAL ZOOM RATE\nA = RESET",
-		"CUSTOM VERTICAL ZOOM RATE\nA = RESET", "CUSTOM HORIZONTAL PLACEMENT\nA = RESET",
-		"CUSTOM VERTICAL PLACEMENT\nA = RESET", NULL,
-		"RASTER SCANNING PATTERN", "SCANLINES INTENSITY", "CHANGE BRIGHTNESS\nA = RESET",
-		"SCALING OF THE GAME PICTURE\nNEAREST = SHARP PIXELS", "COLOR STYLE OF THE PICTURE\nMENUS KEEP THEIR COLORS",
-		"ADJUST ASPECT RATIO,\nAUTO = CONSOLE'S ASPECT RATIO" };
-	m_help(FE_C_CYAN, cur == GS_ROT ? rot_help[host.flip ? 3 : host.screen] : helps[cur]);
+	/* test 32 (user): A6 shorter helps */
+	static const char *const helps[GS_ROWS] = { "INTEGER SHARP, FULL HEIGHT\nCUSTOM MANUALLY ADJUST",
+		"CUSTOM SCREEN ZOOM\nA = RESET", "CUSTOM HORIZONTAL ZOOM\nA = RESET",
+		"CUSTOM VERTICAL ZOOM\nA = RESET", "CUSTOM HORIZONTAL POSITION\nA = RESET",
+		"CUSTOM VERTICAL POSITION\nA = RESET", "ROTATE GAME WINDOW",
+		"RASTER SCANNING PATTERN", "SCANLINES INTENSITY", "CHANGE BRIGHTNESS",
+		"GAME PICTURE SCALING\nNEAREST = SHARP PIXELS", "PICTURE COLOR STYLE\nMENUS KEEP THEIR COLORS",
+		"ADJUST ASPECT RATIO\nAUTO = CONSOLE ASPECT" };
+	m_help(FE_C_CYAN, helps[cur]);
 	m_line(FE_C_GREEN, "LEFT/RIGHT CHANGE");
 	m_back();
 }
@@ -2603,7 +2943,7 @@ static const char *const gp_names[GAD_P_N] = { "CURRENT PLAYER", "CONTROLLER", "
 	"MUSIC", "RANK BAR", "ITEM DROPS", "ITEM COUNT", "MEDAL", "BOSS INFO", "SECRET BOSSES", "STAGES", "CHASE!" };
 /* test 22 (user): the helps in ibara360's style: short noun phrases, no leading THE, 27 letters a line at most, 2 lines */
 static const char *const gp_helps[GAD_P_N] = { "PILOT AND NEXT TWO RIDERS\n(P2 OVER P1)",
-	"STICK AND BUTTONS OF THE\nLAST PLAYER WHO MOVED", "P1'S SHOT CHARGE BAR", "STAGE, TIME, ENEMIES\nAND BULLETS",
+	"STICK AND BUTTONS OF\nLAST PLAYER WHO MOVED", "P1'S SHOT CHARGE BAR", "STAGE, TIME, ENEMIES\nAND BULLETS",
 	"SHOT, OPTIONS, BOMBS\nAND RATE", "CURRENT TRACK AND COMPOSER", "DETAILED RANK DISPLAY", "NEXT SIX ITEM DROPS",
 	"ITEM DROP COUNTS", "MEDAL COUNT AND VALUE", "BOSS HP AND TIMER", "12 SECRET BOSS CONDITIONS",
 	"INDIVIDUAL STAGE SCORES\nAND TIMES", "CHAIN, TIMER AND EXTENDS\n(CHASE! CREDITS)" };
@@ -2625,7 +2965,7 @@ static void gadgets_build(void)
 	}
 	m_row("ALL ON", NULL, cur == GP_ALL, 0, 0);
 	if (cur == GP_MASTER)
-		m_help(FE_C_CYAN, "GADGETS AROUND THE GAME\n(PANELS KEEP THEIR SETTING)");   /* test 22 (user) */
+		m_help(FE_C_CYAN, "GADGETS AROUND THE GAME\nPANELS KEEP THEIR SETTING");
 	else if (cur == GP_ALL)
 		m_help(FE_C_CYAN, "EVERY PANEL ON");
 	else
@@ -2661,7 +3001,7 @@ static void gadgets_input(const FePad *pad)
 	LOG("fe: GADGETS %s, panels %04X", host.gadgets ? "on" : "off", (unsigned)host.gad_mask);
 }
 
-/* CONTROLS (test 9): A B X Y LB RB LT RT, STICK DEADZONE, AUTOFIRE, DEFAULTS */
+/* CONTROLS (test 9): A B X Y LB RB LT RT, STICK DEADZONE, SHOT FREQUENCY, DEFAULTS */
 enum { CT_DEADZONE = FE_KEYS, CT_AUTOFIRE, CT_DEFAULTS, CT_ROWS };
 
 static int af_index(void)
@@ -2689,7 +3029,7 @@ static void controls_build(void)
 	snprintf(v, sizeof v, "%d%%", host.deadzone);
 	m_row("STICK DEADZONE", v, cur == CT_DEADZONE, 0, 0);
 	snprintf(v, sizeof v, "%d HZ", ctl.af_hz);
-	m_row("AUTOFIRE", v, cur == CT_AUTOFIRE, 0, 0);
+	m_row("SHOT FREQUENCY", v, cur == CT_AUTOFIRE, 0, 0);
 	m_row("DEFAULTS", NULL, cur == CT_DEFAULTS, 0, 0);
 	if (ov_msg[0])
 		snprintf(h, sizeof h, "%s", ov_msg);
@@ -2702,7 +3042,7 @@ static void controls_build(void)
 	else if (ctl.key[cur] == ACT_AUTO)
 		snprintf(h, sizeof h, "AUTO SHOT = SHOT AT %d HZ", ctl.af_hz);
 	else
-		snprintf(h, sizeof h, "LEFT/RIGHT: SELECT FUNCTION");
+		snprintf(h, sizeof h, "LEFT/RIGHT CHANGE");
 	m_help(FE_C_CYAN, h);
 	if (cur == CT_DEADZONE)
 		m_line(FE_C_GREEN, "LEFT/RIGHT CHANGE");
@@ -2760,7 +3100,7 @@ static void controls_input(const FePad *pad)
 		return;
 	}
 	opt_dirty = 1;
-	LOG("fe: CONTROLS %s", cur < FE_KEYS ? key_names[cur] : cur == CT_AUTOFIRE ? "AUTOFIRE" : "DEFAULTS");
+	LOG("fe: CONTROLS %s", cur < FE_KEYS ? key_names[cur] : cur == CT_AUTOFIRE ? "SHOT FREQUENCY" : "DEFAULTS");
 }
 
 /* SOUND. Test 10 (ibara360's page): MUSIC, SFX (0-100% in tens), ATTRACT (their share outside a credit), MUTE;
@@ -2794,8 +3134,8 @@ static void sound_build(void)
 	static const char *const names[SN_IDS] = { "MUSIC", "SFX", "ATTRACT", "MUTE", "MUSIC TEST", "SFX TEST" };
 	for (int i = 0; i < n; i++)
 		m_row(names[i], v[i], *cur == i, 0, 1);
-	static const char *const helps[SN_IDS] = { "MUSIC VOLUME", "SOUND EFFECTS AND VOICES VOLUME",
-		"ATTRACT SCREEN VOLUME", "ALL SOUND OFF", "LEFT/RIGHT CHOOSE, A = PLAY", "LEFT/RIGHT CHOOSE, A = PLAY" };
+	static const char *const helps[SN_IDS] = { "MUSIC VOLUME", "SFX VOLUME",
+		"ATTRACT VOLUME", "MUTE ALL SOUND", "LEFT/RIGHT CHOOSE, A = PLAY", "LEFT/RIGHT CHOOSE, A = PLAY" };
 	m_help(FE_C_CYAN, helps[*cur]);
 	if (in_credit())
 		m_line(FE_C_DIM, "HEARD ONCE THE GAME GOES ON");
@@ -2864,63 +3204,58 @@ static void sound_input(const FePad *pad)
 	}
 }
 
-/* DEBUG MENU (outside a credit): ATTRACT DEMO, SERVICE MENU, INITIALIZE RANKINGS, DEFAULT SETTINGS */
-/* test 27 (user): the cheats (HITBOX, INFINITE LIVES, INFINITE BOMBS, INVINCIBILITY) removed */
-enum { DB_DEMO, DB_SERVICE, DB_RANKS, DB_DEFAULTS, DB_ROWS };
+/* OTHER SETTINGS (outside a credit; test 32 (user), was DEBUG MENU)
+ * Display order follows ibara 1.05: LOW LATENCY, CONTINUES, STAFF ROLL, ATTRACT DEMO,
+ * FPS COUNTER, LANGUAGE, SERVICE MENU, INITIALIZE RANKINGS. */
+enum { DB_LOWLAG, DB_CONTINUES, DB_STAFF, DB_DEMO, DB_FPS, DB_LANG, DB_SERVICE, DB_RANKS, DB_HIST, DB_ROWS };
 
-static void rk_init(int both)
+static void rk_init(int prog)
 {
-	rk_have[prog_now] = 0;
-	rk_save(prog_now);
-	if (both) {
-		rk_have[!prog_now] = 0;
-		rk_save(!prog_now);
-	}
-	if (rk_def_ok)
+	rk_have[prog] = 0;
+	rk_save(prog);
+	if (rk_def_ok && prog == prog_now)
 		rk_write(rk_def);
-	LOG("fe: INITIALIZE RANKINGS %s", both ? "BOTH MODES" : mode_word(prog_now));
-}
-
-/* every option, DIP switch and button as they come (MODE stays: it is PLAY's) */
-static void settings_default(void)
-{
-	const int m = host.mode, demo = host.demo, sp = host.special;
-	host = host_default;
-	host.mode = m;
-	host.special = sp;                  /* test 21: MODE (ADVANCE SPECIAL too) is PLAY's, kept as it is */
-	host.demo = demo;                   /* test 21: the ATTRACT DEMO is a power-on setting (kept, as MODE is) */
-	opt = opt_default;
-	ctl = ctl_default;
-	db_lives = db_bombs = db_inv = 0;
-	apply_language();
-	apply_volumes();
-	host_dirty = opt_dirty = 1;
-	LOG("fe: DEFAULT SETTINGS");
+	LOG("fe: INITIALIZE RANKINGS %s", prog == FE_CHASE ? "CHASE!" : "ARCADE");
 }
 
 static void debug_build(void)
 {
 	const int cur = ov_cur[OV_DEBUG];
-	m_begin(228, 21, "%s  DEBUG MENU", game_word(prog_now));
+	char rv[28];
+	m_begin(228, 16, "%s  OTHER SETTINGS", game_word(prog_now));
+	m_row("LOW LATENCY", host.low_lag ? "ON" : "OFF", cur == DB_LOWLAG, 0, 1);
+	m_row("CONTINUES", host.continues ? "ON" : "OFF", cur == DB_CONTINUES, 0, 1);
+	m_row("STAFF ROLL", host.staff_skip ? "SKIPPABLE" : "PROTECTED", cur == DB_STAFF, 0, 1);
 	m_row("ATTRACT DEMO", host.demo ? "ON" : "OFF", cur == DB_DEMO, 0, 1);
+	m_row("FPS COUNTER", host.fps_counter ? "ON" : "OFF", cur == DB_FPS, 0, 1);
+	m_row("LANGUAGE", host.language ? "JAPANESE" : "ENGLISH", cur == DB_LANG, 0, 1);
 	FeRow *r = m_row("SERVICE MENU", NULL, cur == DB_SERVICE, 0, 0);
 	if (ov_armed == DB_SERVICE)
 		r->name_c = FE_C_RED;
-	r = m_row("INITIALIZE RANKINGS", rk_both ? "BOTH MODES" : "THIS MODE", cur == DB_RANKS, 0, 1);
+	/* test 32 (user): ARCADE / CHASE!, the chosen mode's tables */
+	snprintf(rv, sizeof rv, "%s", rk_prog == FE_CHASE ? "CHASE!" : "ARCADE");
+	r = m_row("INITIALIZE RANKINGS", rv, cur == DB_RANKS, 0, 1);
 	if (ov_armed == DB_RANKS)
 		r->name_c = FE_C_RED;
-	r = m_row("DEFAULT SETTINGS", NULL, cur == DB_DEFAULTS, 0, 0);
-	if (ov_armed == DB_DEFAULTS)
+	snprintf(rv, sizeof rv, "%s", hist_prog == FE_CHASE ? "CHASE!" : "ARCADE");
+	r = m_row("INITIALIZE HISTORY", rv, cur == DB_HIST, 0, 1);
+	if (ov_armed == DB_HIST)
 		r->name_c = FE_C_RED;
 	if (ov_armed >= 0)
 		m_help(FE_C_RED, "CONFIRM? A = YES, B = NO");
 	else if (ov_msg[0])
 		m_help(FE_C_CYAN, ov_msg);
 	else
-		m_help(FE_C_CYAN, cur == DB_DEMO ? "ENABLE/DISABLE THE ATTRACT DEMO\nONLY FROM THE NEXT POWER ON" :
-			cur == DB_SERVICE ? "THE ARCADE'S TEST MODE\nTHE PAD DRIVES IT" :
-			cur == DB_RANKS ? "CLEAR THE HIGH SCORE TABLES\nOF THIS MODE OR OF BOTH" :
-			"EVERY OPTION, DIP SWITCH AND\nBUTTON BACK TO ITS DEFAULT");
+		m_help(FE_C_CYAN,
+			cur == DB_LOWLAG ? "REMOVES UP TO 2 FRAMES LAG\nCAUSES SCREEN TEARING" :
+			cur == DB_CONTINUES ? "ENABLE/DISABLE CONTINUE\nCOUNTDOWN" :
+			cur == DB_STAFF ? "CAN'T SKIP STAFF ROLL AND\nNAME ENTRY WITH START" :
+			cur == DB_DEMO ? "ENABLE/DISABLE ATTRACT DEMO\nFROM NEXT POWER ON" :
+			cur == DB_FPS ? "FRAMES PER SECOND\nSHOWN / EMULATED" :
+			cur == DB_LANG ? "TEXT AND MANUAL LANGUAGE" :
+			cur == DB_SERVICE ? "ARCADE ROM'S SERVICE MENU" :
+			cur == DB_RANKS ? "CLEAR THIS MODE'S\nHIGH SCORE TABLE" :
+			"CLEAR THIS MODE'S\nBATTLE HISTORY");
 	m_line(FE_C_GREEN, "LEFT/RIGHT CHANGE");
 	m_back();
 }
@@ -2934,13 +3269,17 @@ static void debug_input(const FePad *pad)
 			ov_armed = -1;
 		} else if (a) {
 			if (ov_armed == DB_RANKS) {
-				rk_init(rk_both);
-				snprintf(ov_msg, sizeof ov_msg, "RANKINGS INITIALIZED");
+				rk_init(rk_prog);
+				snprintf(ov_msg, sizeof ov_msg, "%s RANKINGS INITIALIZED",
+					rk_prog == FE_CHASE ? "CHASE!" : "ARCADE");
+			} else if (ov_armed == DB_HIST) {
+				const int hm = hist_prog == FE_CHASE ? HIST_CHASE : HIST_ARCADE;
+				hist_clear(hm);
+				hist_flush_dirty(); /* test 32 (B2): save both (clear set dirty) */
+				snprintf(ov_msg, sizeof ov_msg, "%s HISTORY INITIALIZED",
+					hist_prog == FE_CHASE ? "CHASE!" : "ARCADE");
 			} else if (ov_armed == DB_SERVICE) {
 				service_enter();
-			} else {
-				settings_default();
-				snprintf(ov_msg, sizeof ov_msg, "SETTINGS BACK TO DEFAULT");
 			}
 			ov_armed = -1;
 		} else {
@@ -2957,9 +3296,10 @@ static void debug_input(const FePad *pad)
 	if (ov_move(OV_DEBUG, d, DB_ROWS))
 		return;
 	const int lr = d & (FE_LEFT | FE_RIGHT);
+	const int any = a || lr;
 	switch (cur) {
 	case DB_DEMO:
-		if (lr || a) {
+		if (any) {
 			host.demo = !host.demo;
 			host_dirty = 1;
 			LOG("fe: ATTRACT DEMO %s (from the next power on)", host.demo ? "ON" : "OFF");
@@ -2969,11 +3309,27 @@ static void debug_input(const FePad *pad)
 		if (a) ov_armed = DB_SERVICE;
 		break;
 	case DB_RANKS:
-		if (lr) { rk_both = !rk_both; ov_msg[0] = 0; }
+		if (lr) { rk_prog = !rk_prog; ov_msg[0] = 0; }
 		else if (a) ov_armed = DB_RANKS;
 		break;
-	case DB_DEFAULTS:
-		if (a) ov_armed = DB_DEFAULTS;
+	case DB_HIST:
+		if (lr) { hist_prog = !hist_prog; ov_msg[0] = 0; }
+		else if (a) ov_armed = DB_HIST;
+		break;
+	case DB_CONTINUES:
+		if (any) { host.continues = !host.continues; host_dirty = 1; }
+		break;
+	case DB_STAFF:
+		if (any) { host.staff_skip = !host.staff_skip; host_dirty = 1; }
+		break;
+	case DB_FPS:
+		if (any) { host.fps_counter = !host.fps_counter; host_dirty = 1; }
+		break;
+	case DB_LOWLAG:
+		if (any) { host.low_lag = !host.low_lag; host_dirty = 1; }
+		break;
+	case DB_LANG:
+		if (any) { host.language = !host.language; apply_language(); host_dirty = 1; }
 		break;
 	}
 }
@@ -2990,8 +3346,8 @@ enum { DIP_DEFAULT = 4, DIP_ROWS };
 static void dips_build(void)
 {
 	/* test 27 (user): DIP SWITCHES helps, no leading "THE" */
-	static const char *const helps[DIP_ROWS] = { "ARCADE DIFFICULTY SETTING", "ARCADE TIMER SETTING",
-		"CHANGE STARTING LIVES", "CHANGE REQUIRED SCORE FOR\nGETTING MORE LIVES", "A = REVERT TO INITIAL SETTINGS" };
+	static const char *const helps[DIP_ROWS] = { "ARCADE DIFFICULTY", "ARCADE TIMER",
+		"STARTING LIVES", "SCORE NEEDED FOR AN EXTEND", "A = REVERT TO DEFAULTS" };
 	const int cur = ov_cur[OV_DIPS];
 	m_begin(228, 16, "%s  DIP SWITCHES", game_word(FE_ORIGINAL));
 	for (int i = 0; i < 4; i++) {
@@ -3058,7 +3414,10 @@ static void st_build(void)
 			r->name_c = FE_C_RED;
 	}
 	J->pic = s[cur].used ? s[cur].pic : NULL;
-	if (ov_armed >= FE_SLOTS)
+	/* test 31 (user): no SAVE/LOAD STATE with CHEATS on in a credit; LOAD is also refused from the title */
+	if (st_save ? (cheats_on() && in_credit()) : cheats_on())
+		m_help(FE_C_RED, "NOT WITH CHEATS ON");
+	else if (ov_armed >= FE_SLOTS)
 		m_help(FE_C_RED, "DELETE? A = YES, B = NO");
 	else if (ov_armed >= 0)
 		m_help(FE_C_RED, "CONFIRM? A = YES, B = NO");
@@ -3099,9 +3458,15 @@ static void st_input(const FePad *pad)
 		plat.slot(st_mode, cur, &s);
 	if (ov_armed >= 0) {
 		if (press & FE_A) {
-			st_request(ov_armed >= FE_SLOTS ? FE_REQ_DELETE_STATE : st_save ? FE_REQ_SAVE_STATE :
-				FE_REQ_LOAD_STATE, ov_armed % FE_SLOTS);
-			ov_armed = -1;
+			/* test 31 (user): no SAVE/LOAD STATE with CHEATS on in a credit; LOAD also from the title */
+			const int kind = ov_armed >= FE_SLOTS ? FE_REQ_DELETE_STATE : st_save ? FE_REQ_SAVE_STATE :
+				FE_REQ_LOAD_STATE;
+			if (kind == FE_REQ_SAVE_STATE ? (cheats_on() && in_credit()) : kind == FE_REQ_LOAD_STATE ? cheats_on() : 0)
+				ov_armed = -1;
+			else {
+				st_request(kind, ov_armed % FE_SLOTS);
+				ov_armed = -1;
+			}
 		} else if ((press & (FE_B | FE_BACK)) || d) {
 			ov_armed = -1;
 			ov_move(OV_STATES, d, FE_SLOTS);
@@ -3121,7 +3486,10 @@ static void st_input(const FePad *pad)
 	}
 	if (press & FE_A) {
 		ov_msg[0] = 0;
-		if (st_save && !s.used)
+		/* test 31 (user): no SAVE/LOAD STATE with CHEATS on in a credit; LOAD also from the title */
+		if (st_save ? (cheats_on() && in_credit()) : cheats_on()) {
+			/* A does nothing */
+		} else if (st_save && !s.used)
 			st_request(FE_REQ_SAVE_STATE, cur);
 		else if (s.used)
 			ov_armed = cur;
@@ -3240,6 +3608,187 @@ static void prompt_input(const FePad *pad)
 	LOG("fe: replay %s", keep ? "kept" : "not kept");
 }
 
+/* ---- CHEATS (test 31 (user): session-only; no saves, replays or scores; outside a credit) ---- */
+enum {
+	CH_ALL, CH_INV, CH_INFL, CH_INFB, CH_HITBOX, CH_AUTOBOMB, CH_FIXRANK,
+	CH_FEWER, CH_BULLET_SPEED, CH_FALL_SPEED, CH_MAGNET, CH_MAG_RANGE, CH_MEDAL_PENALTY, CH_HITBOX_SIZE,
+	CH_ROWS
+};
+
+static const char *cheats_value(int row, char *buf, int n)
+{
+	switch (row) {
+	case CH_ALL:
+		return cheats_all_on() ? "ON" : !cheats_on() ? "OFF" : "CUSTOM";
+	case CH_INV: return ch_inv ? "ON" : "OFF";
+	case CH_INFL: return ch_infl ? "ON" : "OFF";
+	case CH_INFB: return ch_infb ? "ON" : "OFF";
+	case CH_HITBOX: return hitbox_names[host.hitbox];
+	case CH_AUTOBOMB: return ch_autobomb ? "ON" : "OFF";
+	case CH_FIXRANK: return ch_fixrank ? "ON" : "OFF";
+	case CH_FEWER: return cfx.fewer ? "ON" : "OFF";
+	case CH_BULLET_SPEED: snprintf(buf, n, "%d%%", cfx.bullet_pct); return buf;
+	case CH_FALL_SPEED: snprintf(buf, n, "%d%%", cfx.fall_pct); return buf;
+	case CH_MAGNET: return cfx.magnet ? "ON" : "OFF";
+	case CH_MAG_RANGE: return cfx.range ? "FULL" : "CLOSE";
+	case CH_MEDAL_PENALTY: return cfx.penalty == 3 ? "3 DOWN" : cfx.penalty == 5 ? "5 DOWN" : "DEFAULT";
+	case CH_HITBOX_SIZE: snprintf(buf, n, "%d%%", cfx.hitbox_pct); return buf;
+	}
+	(void)buf;
+	(void)n;
+	return "";
+}
+
+static int pct_step(int v, int lo, int hi, int step, int d)
+{
+	v += d > 0 ? step : -step;
+	if (v < lo) v = hi;
+	if (v > hi) v = lo;
+	return v;
+}
+
+static void cheats_step(int row, int d)
+{
+	switch (row) {
+	case CH_ALL:
+		/* test 31 (user): ibara's OPT_EXALL - CUSTOM shown when mixed, never chosen by stepping */
+		if (cheats_all_on())
+			cheats_set_all(0);
+		else if (!cheats_on())
+			cheats_set_all(1);
+		else
+			cheats_set_all(d > 0);
+		break;
+	case CH_INV: ch_inv = !ch_inv; break;
+	case CH_INFL: ch_infl = !ch_infl; break;
+	case CH_INFB: ch_infb = !ch_infb; break;
+	case CH_HITBOX:
+		host.hitbox = (host.hitbox + HITBOX_MODES + d) % HITBOX_MODES;
+		break;
+	case CH_AUTOBOMB: ch_autobomb = !ch_autobomb; break;
+	case CH_FIXRANK: ch_fixrank = !ch_fixrank; break;
+	case CH_FEWER: cfx.fewer = !cfx.fewer; break;
+	case CH_BULLET_SPEED: cfx.bullet_pct = pct_step(cfx.bullet_pct, 50, 150, 10, d); break;
+	case CH_FALL_SPEED: cfx.fall_pct = pct_step(cfx.fall_pct, 50, 150, 10, d); break;
+	case CH_MAGNET: cfx.magnet = !cfx.magnet; break;
+	case CH_MAG_RANGE: cfx.range = !cfx.range; break;
+	case CH_MEDAL_PENALTY: {
+		static const int vals[] = { 0, 5, 3 };
+		int idx = cfx.penalty == 5 ? 1 : cfx.penalty == 3 ? 2 : 0;
+		idx = (idx + 3 + (d > 0 ? 1 : -1)) % 3;
+		cfx.penalty = vals[idx];
+		break;
+	}
+	case CH_HITBOX_SIZE: cfx.hitbox_pct = pct_step(cfx.hitbox_pct, 25, 300, 25, d); break;
+	}
+}
+
+static void cheats_build(void)
+{
+	const int cur = ov_cur[OV_CHEATS];
+	m_begin(228, 21, "%s  CHEATS", game_word(prog_now));
+	static const char *const names[CH_ROWS] = {
+		"ALL CHEATS", "INVINCIBLE", "INFINITE LIVES", "INFINITE BOMBS",
+		"HITBOXES", "AUTOBOMB", "FIXED RANK",
+		"FEWER BULLETS", "BULLET SPEED", "ITEM FALL SPEED", "ITEM MAGNETISM",
+		"MAGNET RANGE", "MEDAL PENALTY", "HITBOX SIZE",
+	};
+	for (int i = 0; i < CH_ROWS; i++) {
+		char buf[28];
+		m_row(names[i], cheats_value(i, buf, (int)sizeof buf), cur == i, 0, 1);
+	}
+	/* test 32 (user): CHEATS helps (A6) */
+	static const char *const helps[CH_ROWS] = {
+		"ENABLE/DISABLE ALL CHEATS",
+		"PLAYER SHIPS CANNOT BE HIT",
+		"LIVES NEVER RUN OUT",
+		"BOMB STOCK NEVER RUNS OUT",
+		"SHOW HITBOXES\nPLAYER ONLY OR ALL",
+		"AUTOMATIC BOMB WHEN HIT",
+		"LOCK THE RANK AT\nITS STARTING VALUE",
+		"HALVE THE ENEMY BULLETS",
+		"ADJUST ENEMY BULLET SPEED",
+		"ADJUST ITEM FALL SPEED",
+		"ATTRACT ITEMS TO THE SHIP",
+		"ADJUST ITEM MAGNET RANGE\nFULL = WHOLE SCREEN",
+		"ADJUST MEDAL VALUE DROP\nWHEN A MEDAL IS LOST",
+		"ADJUST PLAYER HITBOX SIZE",
+	};
+	m_help(FE_C_CYAN, helps[cur]);
+	m_line(FE_C_GREEN, "NO SAVES, REPLAYS OR SCORES");
+	m_back();
+}
+
+static void cheats_input(const FePad *pad)
+{
+	const uint16_t press = pad->press, d = ov_dirs(pad);
+	if (press & (FE_B | FE_BACK)) {
+		ovl_back();
+		return;
+	}
+	if (ov_move(OV_CHEATS, d, CH_ROWS))
+		return;
+	if ((press & FE_A) || (d & (FE_LEFT | FE_RIGHT)))
+		cheats_step(ov_cur[OV_CHEATS], (d & FE_LEFT) ? -1 : 1);
+}
+
+/* ---- BATTLE HISTORY (test 32 B2) ---- */
+enum { HIST_PAGES = 4, HIST_RIDERS_PAGE = 9 }; /* pages 1-2 stats, 3-4 riders (9+9) */
+
+static void hist_build(void)
+{
+	const int mode = hist_ov_mode == HIST_CHASE ? HIST_CHASE : HIST_ARCADE;
+	const char *mname = mode == HIST_CHASE ? "CHASE!" : "ARCADE";
+	char lab[10][24], val[10][32];
+	int n = 0;
+
+	m_begin(228, 20, "%s  BATTLE HISTORY", mname);
+	snprintf(J->hm_corner, sizeof J->hm_corner, "PAGE %d/%d", hist_ov_page + 1, HIST_PAGES);
+
+	if (hist_ov_page < 2) {
+		n = hist_page_rows(mode, hist_ov_page + 1, lab, val, 10);
+		for (int i = 0; i < n; i++)
+			m_row(lab[i], val[i], 0, 0, 0);
+	} else {
+		const int base = (hist_ov_page - 2) * HIST_RIDERS_PAGE;
+		m_row("RIDER", "CHOSEN  CLEARS", 0, 1, 0);
+		for (int i = 0; i < HIST_RIDERS_PAGE; i++) {
+			const int id = base + i;
+			uint32_t ch = 0, cl = 0;
+			char v[32];
+			if (id >= HIST_RIDERS)
+				break;
+			hist_rider(mode, id, &ch, &cl);
+			snprintf(v, sizeof v, "%u  %u", (unsigned)ch, (unsigned)cl);
+			m_row(id < TR_PILOTS ? tr_pilot_names[id] : "?", v, 0, 0, 0);
+		}
+	}
+	m_help(FE_C_CYAN, "X = SWITCH MODE\nLB/RB OR LEFT/RIGHT = PAGE");
+	m_back();
+}
+
+static void hist_input(const FePad *pad)
+{
+	const uint16_t press = pad->press;
+	if (press & (FE_B | FE_BACK)) {
+		ovl_back();
+		return;
+	}
+	if (press & FE_X) {
+		hist_ov_mode = hist_ov_mode == HIST_CHASE ? HIST_ARCADE : HIST_CHASE;
+		hist_ov_page = 0;
+		return;
+	}
+	if ((press & (FE_RIGHT | FE_RB)) && hist_ov_page < HIST_PAGES - 1) {
+		hist_ov_page++;
+		return;
+	}
+	if ((press & (FE_LEFT | FE_LB)) && hist_ov_page > 0) {
+		hist_ov_page--;
+		return;
+	}
+}
+
 static void ovl_input(const FePad *pad)
 {
 	/* START on a page: every page closes (back to the pause menu, the title's page or the game) */
@@ -3262,9 +3811,11 @@ static void ovl_input(const FePad *pad)
 	case OV_DIPS: dips_input(pad); break;
 	case OV_STATES: st_input(pad); break;
 	case OV_REPLAYS: rp_input(pad); break;
+	case OV_HIST: hist_input(pad); break;
 	case OV_MANUAL: man_input(pad); break;
 	case OV_PROMPT: prompt_input(pad); break;
 	case OV_PLAYER: player_input(pad); break;
+	case OV_CHEATS: cheats_input(pad); break;
 	case OV_GADGETS: gadgets_input(pad); break;
 	}
 }
@@ -3281,8 +3832,10 @@ static void ovl_build(void)
 	case OV_DIPS: dips_build(); break;
 	case OV_STATES: st_build(); break;
 	case OV_REPLAYS: rp_build(); break;
+	case OV_HIST: hist_build(); break;
 	case OV_PROMPT: prompt_build(); break;
 	case OV_PLAYER: player_build(); break;
+	case OV_CHEATS: cheats_build(); break;
 	case OV_GADGETS: gadgets_build(); break;
 	}
 }
@@ -3302,8 +3855,10 @@ static void title_input(int up, int down, int left, int right, uint16_t press)
 		case TM_TRAINING: page = PG_PRACTICE; break;
 		case TM_LOAD: open_states(0); break;
 		case TM_REPLAYS: open_replays(); break;
+		case TM_HIST: open_hist(); break;
 		case TM_OPTIONS: ovl_open(OV_OPTIONS); break;
 		case TM_EXIT:
+			hist_flush_dirty(); /* test 32 (B2): save at title EXIT */
 			settings_flush();
 			exit_t = 0;
 			LOG("fe: EXIT");
@@ -3392,19 +3947,19 @@ static void pause_build(void)
 	}
 	/* test 25 (user): OPTIONS help in ibara360's style */
 	static const char *const helps[PS_ROWS] = { "RESUME GAME", "FULL RESTART FROM STAGE 1\nWITH THE SAME TEAM",
-		"SAVE POSITION\n(INVALIDATES SCORE)", "LOAD A SAVED POSITION\n(INVALIDATES SCORE)",
-		"SCREEN, GADGETS, CONTROLS,\nSOUND, MANUAL", "INVALID SCORE, NO RANKING\nAND NO REPLAY ONCE IT IS ON",
+		"SAVE POSITION\n(INVALIDATES SCORE)", "LOAD SAVED POSITION\n(INVALIDATES SCORE)",
+		"SCREEN, GADGETS, CONTROLS,\nSOUND, MANUAL", "INVALID SCORE, NO RANKING\nOR REPLAY ONCE ON",
 		"RETURN TO THE TITLE", "", "RETURN TO THE TITLE" };   /* test 13: ibara360's score words; test 27 (user): GADGETS */
 	char h[2 * FE_HM_CHARS];
 	if (pause_cur == PS_STAGE) {
 		if (pick < 0)
-			snprintf(h, sizeof h, "NO STAGE START OR SAVE STATE\nIN THIS CREDIT YET");
+			snprintf(h, sizeof h, "NO STAGE START OR STATE\nIN THIS CREDIT YET");
 		else if (pick)
-			snprintf(h, sizeof h, "RELOAD THE LAST STATE\n(INVALIDATES SCORE)");
+			snprintf(h, sizeof h, "RELOAD LAST STATE\n(INVALIDATES SCORE)");
 		else if (rs_stage == 1)
-			snprintf(h, sizeof h, "RESTART FROM THE START\nOF STAGE 1");
+			snprintf(h, sizeof h, "RESTART FROM STAGE 1");
 		else
-			snprintf(h, sizeof h, "RESTART FROM STAGE %d'S START\n(INVALIDATES SCORE)", rs_stage);
+			snprintf(h, sizeof h, "RESTART STAGE %d FROM START\n(INVALIDATES SCORE)", rs_stage);
 	} else {
 		/* test 27 (user): training pause help lines */
 		snprintf(h, sizeof h, "%s", pause_cur == PS_RESTART && practice ? "RESTART TRAINING STAGE" :
@@ -3535,7 +4090,7 @@ static unsigned se_due;                 /* sounds for this frame's FeOut.se */
 static uint32_t menu_sig(void)
 {
 	const int v[] = { ovl, ovl_depth, page, title_cur, tr_cur, tr_pack(), opt_cur, gs_cur, tr.rank, paused,
-		pause_cur, pause_armed, ov_armed, man_page, st_mode, rp_first, rk_both, launch_t >= 0, invuln,
+		pause_cur, pause_armed, ov_armed, man_page, st_mode, rp_first, rk_prog, launch_t >= 0, invuln,
 		pb_paused, pb_cur, rs_to_state };
 	uint32_t h = fnv((const uint8_t *)v, (int)sizeof v);
 	h ^= fnv((const uint8_t *)ov_cur, (int)sizeof ov_cur) * 3;
@@ -3638,6 +4193,25 @@ void fe_frame(const FePad *pad, FeOut *out)
 	pad_press = pad->press;
 	swallow &= pad->held;
 	const uint16_t held = pad->held & ~swallow;
+
+	/* test 32 B2 fix round 1: ending diagnostic (research) - no behaviour change */
+	{
+		static int scene_prev = -1;
+		if (in_credit()) {
+			const int sc = br_rd8(SCENE);
+			if (scene_prev >= 0 && sc != scene_prev) {
+				LOG("scene: %02X -> %02X (stage %02X course %02X in_play %02X board frame %u)",
+				    (unsigned)scene_prev, (unsigned)sc, (unsigned)br_rd8(STAGE_NO),
+				    (unsigned)br_rd8(COURSE), (unsigned)br_rd8(IN_PLAY),
+				    (unsigned)br_frame_count());
+				if (sc == 0x33)
+					hist_ending_reached();
+			}
+			scene_prev = sc;
+		} else {
+			scene_prev = -1;
+		}
+	}
 
 	/* The pages over everything (test 8; test 9: OPTIONS and its pages, DIP SWITCHES, states, replays, the manual;
 	 * test 10: no LB+RB shortcut any more, user: the title's menu and BACK's pause reach them). Outside a credit the
@@ -3765,8 +4339,11 @@ void fe_frame(const FePad *pad, FeOut *out)
 			 * board's in play too (hold START + BOMB: the score breakdown; + SHOT / SPECIAL: the autofire speed;
 			 * + RIGHT / DOWN / LEFT: the bullets' colours), BACK alone pauses */
 			in = (uint16_t)((held & (FE_UP | FE_DOWN | FE_LEFT | FE_RIGHT)) | game_buttons(held));
-			if (held & (FE_START | FE_MSTART))   /* test 21: CONTROLS' A+START is START too */
-				sys = BR_START1;
+			if (held & (FE_START | FE_MSTART)) { /* test 21: CONTROLS' A+START is START too */
+				/* test 32 (user): STAFF ROLL PROTECTED - keep START from the game */
+				if (!(end_protect && !host.staff_skip))
+					sys = BR_START1;
+			}
 		}
 		/* test 15: TEAM CUSTOM's SELECT TEAM confirmed by SHOT taps (the riders come after it, tr_custom_team) */
 		if (practice && tr_custom && !paused && br_rd8(IN_PLAY) != 0xFF)
@@ -3789,10 +4366,17 @@ void fe_frame(const FePad *pad, FeOut *out)
 			tr_frame();
 		}
 		if (!paused && !ovl && in_credit())
-			db_frame();                 /* test 16: the DEBUG MENU's INFINITE LIVES / BOMBS */
+			db_frame();                 /* test 16: INFINITE LIVES / BOMBS (test 31: CHEATS) */
 		/* CONTINUES: unlimited since test 21 (user); test 14: none in TRAINING (ibara360's: a GAME OVER is the TRAINING
 		 * page again) */
-		br_wr8(CONT_OK, practice ? 0 : 0xFF);
+		br_wr8(CONT_OK, practice || !host.continues ? 0 : 0xFF);
+		{
+			static int cont_screen_last;
+			const int cs = br_rd8(CONT_SCREEN);
+			if (cont_screen_last && !cs)
+				hist_continue();
+			cont_screen_last = cs;
+		}
 		/* Test 12 took a continue's score out of the rankings and its replay away; test 13 (ibara360's rules): the
 		 * score red, the replay still offered, the ranking the game's (its 0x7DE8 refuses a continued player).
 		 * Test 21 (user): a continue also gives no name entry (credit_invalid) */
@@ -3824,6 +4408,12 @@ void fe_frame(const FePad *pad, FeOut *out)
 
 	if (out->run)
 		snd_pump();                     /* (the pause's SE goes out while the 68000 is held) */
+	/* test 31 (user): AUTOBOMB - 1 frame released, then 3 pressed */
+	if (ab_press_frame > 0)
+		in |= BR_B2;
+	else if (ab_press_frame < 0)
+		in &= (uint16_t)~BR_B2;
+	ab_press_frame = 0;
 	out->held = out->run && hold;
 	br_hold_main(out->held);
 	br_set_inputs(in, sys);
@@ -3859,6 +4449,7 @@ fields:
 	out->color = host.color;
 	out->flip = host.flip;
 	out->dead = fe_stick_dead();
+	out->fps_counter = host.fps_counter; /* test 32 (user) */
 	out->wide = aspect_wide();
 	out->picture = host.picture;
 	{
@@ -3872,6 +4463,11 @@ fields:
 	out->screen = host.screen;
 	out->gadgets = host.gadgets && !gadgets_off_why()[0];
 	out->gad_mask = (unsigned)host.gad_mask;
+	hist_vblank(in_credit() && !pb_on, !practice && !pb_on && !cheats_on(), prog_now == FE_ORIGINAL ? HIST_ARCADE : HIST_CHASE);
+	if (++hist_save_t >= 18000) { /* test 32 (B2): periodic save while dirty */
+		hist_save_t = 0;
+		hist_flush_dirty();
+	}
 	out->in_credit = in_credit();
 	out->special = out->in_credit && run_special;
 	out->chase_credit = out->in_credit && prog_now == FE_CHASE;
@@ -3935,8 +4531,12 @@ static void hitbox_read(void)
 			continue;
 		a += br_rd16(a + br_rd16(p + 0x14));
 		a += br_rd16(a + br_rd16(p + 0x16));
-		const int hx = (int16_t)br_rd16(a), dx = (int16_t)br_rd16(a + 2);
-		const int hy = (int16_t)br_rd16(a + 4), dy = (int16_t)br_rd16(a + 6);
+		int hx = (int16_t)br_rd16(a), dx = (int16_t)br_rd16(a + 2);
+		int hy = (int16_t)br_rd16(a + 4), dy = (int16_t)br_rd16(a + 6);
+		if (cfx.hitbox_pct != 100) {
+			hx = (int16_t)cheatfx_scale_hw((uint16_t)hx, cfx.hitbox_pct);
+			hy = (int16_t)cheatfx_scale_hw((uint16_t)hy, cfx.hitbox_pct);
+		}
 		if (!hx)
 			continue;
 		VdpDisc *d = &hb_disc[hb_ndisc++];
@@ -3980,17 +4580,29 @@ static void hitbox(FeVideoJob *j)
 	hitbox_read();
 }
 
+void fe_cheatfx_config(const CheatFx *c)
+{
+	if (c) cfx = *c;
+}
+
 void fe_after_board_frame(void)
 {
 	FeOut *out = cur_out;
 	if (resetting >= 0 && out && out->run && !out->held)
 		resetting++;                    /* the 68000's own frames since the reset */
+	/* test 31 (user): FIXED RANK - write back after the board frame too (the game writes RANK inside frames) */
+	if (ch_fixrank && !pb_on && in_credit() && (br_rd8(P1) & 0x80) && ch_rank_latched)
+		ch_rank_apply();
+	/* test 31 part B: game-object cheats after each 68000 frame of a credit while P1 flies, not in playback */
+	if (!pb_on && in_credit() && (br_rd8(P1) & 0x80))
+		cheatfx_after_frame(&cfx);
 	/* title scene frames (the logo's fade-in, the kept copy): only the 68000's own frames count. Test 9's hardware
 	 * froze the title white: a page opened during the flash held the 68000 (its palette still whitened) while
 	 * title_t ran on to TITLE_READY, and that frozen picture became the kept copy for good. */
 	if (active && (!out || (out->run && !out->held))) {
 		if (title_t < 0 && br_rd8(SCENE) == SCENE_TITLE) {
 			title_t = 0;
+			end_protect = 0;        /* test 32 (user): ending/name entry window over */
 			LOG("fe: title scene (board frame %u)", (unsigned)br_frame_count());
 		} else if (title_t >= 0)
 			title_t++;
@@ -4492,6 +5104,17 @@ void fe_video(Vdp *v, const FeVideoJob *job, uint32_t *tex)
 		banner_draw(tex, job->banner, v->txgfx);
 	if (job->hm)
 		hm_draw(tex, job, v->txgfx);
+	/* test 32 (user): FPS COUNTER (shown / emulated, last whole second) */
+	if (job->fps_on && md_font(v->txgfx)) {
+		char s[24];
+		int w, x0, y0, x1, y1;
+		snprintf(s, sizeof s, "FPS %u / %u", job->fps_shown, job->fps_emu);
+		w = md_text_w(2, s);
+		x0 = 3; y0 = 3; x1 = x0 + w + 2; y1 = y0 + 10;
+		md_target(tex);
+		md_fill(x0, y0, x1 - x0, y1 - y0, 0xFF000000u);
+		md_text(x0 + 1, y0 + 1, 2, MD_WHITE, s);
+	}
 }
 
 /* ---- test 8: save states, replays, the manual ---- */
@@ -4589,15 +5212,12 @@ void fe_state_io(Stio *s, int settings)
 /* Test 13: a LOAD STATE in a credit = its score red and no replay (ibara360's); a playback's (quiet) is neither */
 void fe_state_loaded(int quiet)
 {
+	hist_state_loaded();
 	state_loaded(quiet);
 	/* test 21 (user): after the state's own red / rp_drop / not_kept were read (fe_state_io), so the state cannot clear it */
-	if (!quiet && in_credit()) {
+	/* test 31 (user): a load never happens with CHEATS on in a credit (the STATES page refuses it) */
+	if (!quiet && in_credit())
 		credit_invalid("LOAD STATE");
-		if (db_lives || db_bombs || db_inv) {   /* test 16: the DEBUG MENU's cheats apply to the loaded run too */
-			not_kept = 1;
-			LOG("fe: DEBUG MENU cheats on the loaded run (score not kept)");
-		}
-	}
 }
 
 static void state_loaded(int quiet)
@@ -4609,6 +5229,9 @@ static void state_loaded(int quiet)
 	pause_armed = 0;
 	swallow = 0;
 	req_kind = FE_REQ_NONE;
+	ab_seq = ab_guard = ab_armed = ab_press_frame = 0;
+	ch_rank_latched = ch_rank_logged = 0;
+	cheatfx_reset();
 	settings_flush();
 	if (quiet)
 		return;

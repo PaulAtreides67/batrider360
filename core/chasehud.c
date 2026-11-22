@@ -83,14 +83,14 @@ static const struct { uint32_t script; uint16_t phase, mask, value; } bosses[44]
  * 1 long +0x42, 2 long +0x46, 3 minus word +0x48 (a count up: shown as "---"), 4 word +0x4A, 5 word +0x68,
  * 6 word +0x46, 7 byte +0x60 in seconds. Values are frames. */
 static const struct { uint32_t script; int16_t phase, type; } timers[38] = {
-	{ 0x531B4, 0, 2 }, { 0x54E38, 0, 4 }, { 0x54E38, 6, 4 }, { 0x54E38, 48, 4 },
-	{ 0x54E38, 50, 4 }, { 0x54E38, 52, 4 }, { 0x54E38, 54, 4 }, { 0x566E2, 0, 5 },
+	{ 0x531B4, 0, 2 }, { 0x54E38, 0, 4 }, { 0x54E38, 6, 0 }, { 0x54E38, 48, 0 },
+	{ 0x54E38, 50, 0 }, { 0x54E38, 52, 0 }, { 0x54E38, 54, 0 }, { 0x566E2, 0, 5 },
 	{ 0x581C8, 100, 4 }, { 0x585B8, 100, 4 }, { 0x60CC4, 0, 1 }, { 0x63AB2, 0, -1 },
 	{ 0x63AB2, 2, -1 }, { 0x6563A, 0, 2 }, { 0x65BFC, 2, 2 }, { 0x65D5A, 2, 2 },
 	{ 0x65E82, 2, 2 }, { 0x75AE2, 0, -1 }, { 0x7B282, 0, -1 }, { 0x7B282, 2, -1 },
 	{ 0x7BB96, 0, -1 }, { 0x7D424, 0, -1 }, { 0x7A37C, 18, -1 }, { 0x79B0C, 0, -1 },
 	{ 0x799BE, 28, -1 }, { 0x4DE40, 2, 2 }, { 0x516D0, 2, 2 }, { 0x49960, 2, 2 },
-	{ 0x4C7F4, 42, 2 }, { 0x67CAA, 0, 3 }, { 0x69456, 0, 3 }, { 0x6AD02, 0, 2 },
+	{ 0x4C23C, 42, 2 }, { 0x67CAA, 0, 3 }, { 0x69456, 0, 3 }, { 0x6AD02, 0, 2 },
 	{ 0x6AE04, 116, 6 }, { 0x6D604, -1, 7 }, { 0x6E6C2, -1, 7 }, { 0x5A348, 0, 2 },
 	{ 0x5ED6A, 0, 2 }, { 0x5C73E, 0, 2 },
 };
@@ -186,6 +186,12 @@ static int32_t boss_time(void)
 			t = v;                     /* the last boss in slot order with a running clock */
 	}
 	return t;
+}
+
+/* test 33 (T): the harness's probe of boss_time() (the value the top row shows); 0 before the first chasehud_frame */
+int32_t chasehud_boss_time_probe(void)
+{
+	return R ? boss_time() : 0;
 }
 
 /* ---- job 0: the top row (N64 0x80290DC8) ---- */

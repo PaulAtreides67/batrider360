@@ -700,6 +700,10 @@ typedef uint32_t (*SetHandler)(uint32_t first, uint32_t handler);
 static volatile uint32_t in_fault;
 /* test 26: where the main loop is, for the stall detector and the fault handler */
 static volatile uint32_t dbg_at, dbg_frame;
+/* test 32 (user): FPS COUNTER (shown / emulated, last whole second) */
+static volatile unsigned fps_shown_n, fps_emu_n, fps_emu_cnt, fps_flips0;
+static uint64_t fps_t0;
+static int fps_ready;
 static const char *main_at_name(void);
 static uint32_t hw_thread(void)
 {
@@ -1709,6 +1713,7 @@ static void board_step(const FePad *pad)
 	if (out.run) {
 		t = tb_read();
 		br_run_frame();
+		fps_emu_cnt++; /* test 32 (user): FPS COUNTER */
 		us = tb_us(tb_read() - t);
 		ss.emu_us += us;
 		if (us > ss.emu_max)
@@ -2151,7 +2156,7 @@ static const char *main_at_name(void)
 int main(void)
 {
 	log_file_off();
-	xsdk_log_write("batrider360 version 0.29 (test 29): no START jump to the title while booting; the name entry's background stays still; test 28: START RUN and HITBOX helps as ibara360's; test 27b: SCREEN COLOR OUTLINE; test 26's fault handler and stall detector kept"); /* test 27 (user) */
+	xsdk_log_write("batrider360 version 0.33 (test 33): BATTLE HISTORY rider counts from the chosen team, clears from the ending, EXTENDS / SPECIAL EXTENDS, GOB-ROBO + BAZZCOK boss timers, magnet diagnostic log; test 32: OTHER SETTINGS (LOW LATENCY, LANGUAGE, CONTINUES, STAFF ROLL, FPS COUNTER; no DEFAULT SETTINGS), RANKINGS ARCADE/CHASE!, SHOT FREQUENCY, MANUAL last, magnet fix (no RELEASE), shorter helps; test 31: CHEATS page (ALL CHEATS, INVINCIBLE, INFINITE LIVES/BOMBS moved from TRAINING, HITBOXES, AUTOBOMB, FIXED RANK); test 30: LOW LATENCY stays one frame behind once late (no repeat + skip); test 29: no START jump to the title while booting; the name entry's background stays still; test 28: START RUN and HITBOX helps as ibara360's; test 27b: SCREEN COLOR OUTLINE; test 26's fault handler and stall detector kept"); /* test 33 (user) */
 	struct timespec boot_t0, t0;
 	clock_gettime(CLOCK_MONOTONIC, &boot_t0);
 	NTSTATUS st = xsdk_gpu_open();
@@ -2284,7 +2289,14 @@ int main(void)
 	/* test 23: LOW LATENCY - show job n's texture when it is ready in time (may tear), else n - 1 */
 	uint64_t prev_present_tb = 0;
 	uint32_t lowlag_late = 0, lowlag_total = 0;
+	/* test 30: LOW LATENCY stays one frame behind once a frame was late (the n / n-1 flip-flop repeated a frame and
+	 * then skipped one); it catches up only when the skipped picture equals a shown one, or after LL_CATCHUP early
+	 * frames in a row (one skip at most every ~5 s) */
+	bool ll_behind = false;
+	uint32_t ll_streak = 0, ll_catchups = 0, ll_forced = 0;
+	bool ll_same_prev = false;   // job n-1's picture input equalled job n-2's
 	uint64_t loop_t = tb_read();
+	enum { LL_CATCHUP = 300 };
 	for (uint32_t frame = 0;; frame++) {
 		/* test 26: loop checkpoints for the stall detector */
 		dbg_frame = frame; dbg_at = AT_TOP;
@@ -2454,8 +2466,38 @@ int main(void)
 		/* test 26: loop checkpoint for the stall detector */
 		dbg_at = AT_VIDEO_WAIT;
 		timed_wait(&video.done, n - 1, &vwait);
+		/* test 30: job n's picture input equals job n-1's (vjob / fjob still hold job n-1's) */
+		bool ll_same = false;
+		if (shown.low_lag) {
+			FeVideoJob a = fjob, b = shown.job;
+			a.fps_on = b.fps_on = 0;
+			a.fps_shown = b.fps_shown = 0;
+			a.fps_emu = b.fps_emu = 0;
+			ll_same = memcmp(&vjob, shown.vsrc, sizeof vjob) == 0 && memcmp(&a, &b, sizeof a) == 0;
+		}
 		memcpy(&vjob, shown.vsrc, sizeof vjob);
 		fjob = shown.job;
+		/* test 32 (user): FPS COUNTER (shown / emulated, last whole second) */
+		{
+			const uint64_t now = tb_read();
+			XsdkPresentStats ps;
+			xsdk_present_stats(&ps);
+			if (!fps_ready) {
+				fps_t0 = now;
+				fps_emu_cnt = 0;
+				fps_flips0 = ps.flips;
+				fps_ready = 1;
+			} else if (tb_us(now - fps_t0) >= 1000000) {
+				fps_shown_n = ps.flips - fps_flips0;
+				fps_emu_n = fps_emu_cnt;
+				fps_emu_cnt = 0;
+				fps_flips0 = ps.flips;
+				fps_t0 = now;
+			}
+		}
+		fjob.fps_on = shown.fps_counter;
+		fjob.fps_shown = fps_shown_n;
+		fjob.fps_emu = fps_emu_n;
 		// job n - 1's texture is done (its done count was just waited for): drawn while job n is made
 		hand_over(&video, n, &vwait);
 		/* test 23: LOW LATENCY - wait for job n only until ~2 ms before the next vblank */
@@ -2483,11 +2525,30 @@ int main(void)
 			if (!ready)
 				ready = __atomic_load_n(&video.done, __ATOMIC_ACQUIRE) >= n;
 			lowlag_total++;
-			if (ready)
-				show_tex_n = (int)(n % TEXTURES);
-			else
+			if (!ready)
 				lowlag_late++;
+			if (!ll_behind) {
+				if (ready) {
+					show_tex_n = (int)(n % TEXTURES);
+				} else {
+					ll_behind = true;     // stay on n - 1 from now on (no repeat-then-skip)
+					ll_streak = 0;
+				}
+			} else {
+				ll_streak = ready ? ll_streak + 1 : 0;
+				// last frame showed n - 2; showing n skips n - 1: unseen only if n - 1 == n - 2 or n - 1 == n
+				if (ready && (ll_same_prev || ll_same || ll_streak >= LL_CATCHUP)) {
+					if (!ll_same_prev && !ll_same)
+						ll_forced++;
+					ll_catchups++;
+					ll_behind = false;
+					show_tex_n = (int)(n % TEXTURES);
+				}
+			}
+		} else {
+			ll_behind = false;
 		}
+		ll_same_prev = ll_same;
 		// the gadget thread's last job finished: the next one (otherwise it goes on and this frame's numbers wait).
 		// Test 5: only when the canvas would change: other numbers, screen shape, CHASE! panels, GADGETS on / off,
 		// or P1's full shot charge (its bar flashes every drawn frame).
@@ -2569,7 +2630,7 @@ int main(void)
 			br_profile_take(&pr);
 			xsdk_log_write("frame %u: board %u us avg (max %u; 68000 %u, Z80 %u, OKI+YM timers %u), %u frames over 16 ms; "
 				"video thread %u us (max %u), sound thread %u us (max %u), gadget thread %u us (max %u), waits for them "
-				"%u / %u / %u us; draw %u us, present wait %u us; sound queue %u, underruns %u, overruns %u; low latency: %u of %u frames late",
+				"%u / %u / %u us; draw %u us, present wait %u us; sound queue %u, underruns %u, overruns %u; low latency: %u of %u frames late, %s, %u catch-ups (%u forced)",
 				(unsigned)(frame + 1), (unsigned)(ss.emu_us / STATS_EVERY), (unsigned)ss.emu_max,
 				(unsigned)(tb_us(pr.m68k) / STATS_EVERY), (unsigned)(tb_us(pr.z80) / STATS_EVERY),
 				(unsigned)(tb_us(pr.sound) / STATS_EVERY), (unsigned)ss.slow,
@@ -2578,7 +2639,7 @@ int main(void)
 				(unsigned)(vwait / STATS_EVERY), (unsigned)(swait / STATS_EVERY), (unsigned)(gwait / STATS_EVERY),
 				(unsigned)(draw_us / STATS_EVERY), (unsigned)(wait_us / STATS_EVERY),
 				(unsigned)(ring_w - ring_r), (unsigned)underruns, (unsigned)overruns,
-				(unsigned)lowlag_late, (unsigned)lowlag_total);
+				(unsigned)lowlag_late, (unsigned)lowlag_total, ll_behind ? "behind" : "on time", (unsigned)ll_catchups, (unsigned)ll_forced);
 			XsdkPresentStats ps;
 			xsdk_present_stats(&ps);
 			xsdk_log_write("present: %u vblanks, %u flips, %u repeated (no frame ready), %u late flips, longest begin "
@@ -2598,6 +2659,7 @@ int main(void)
 			memset(&ss, 0, sizeof ss);
 			draw_us = wait_us = vwait = swait = gwait = 0;
 			lowlag_late = lowlag_total = 0;
+			ll_catchups = ll_forced = 0;
 			pad_us = pad_max = loop_max = gskipped = gsame = 0;
 			video.us = video.max_us = sound.us = sound.max_us = gadget.us = gadget.max_us = 0;
 			us = tb_us(tb_read() - t);

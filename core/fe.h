@@ -21,6 +21,7 @@
 #ifndef BR_FE_H
 #define BR_FE_H
 #include <stdint.h>
+#include "cheatfx.h"
 #include "vdp.h"
 
 #ifdef __cplusplus
@@ -126,6 +127,9 @@ typedef struct {
 	uint8_t hm_line_c[FE_HM_LINES];
 	const uint16_t *pic;       /* test 8: a save state's picture beside the rows (FeSlot.pic), NULL = none */
 	char banner[FE_HM_CHARS];  /* test 8: a line across the top (a replay's speed and time), "" = none */
+	/* test 32 (user): FPS COUNTER over the game picture (shown / emulated, last whole second) */
+	int fps_on;
+	unsigned fps_shown, fps_emu;
 } FeVideoJob;
 
 typedef struct {
@@ -159,6 +163,8 @@ typedef struct {
 	int picture, pic_size, pic_sx, pic_sy, pic_x, pic_y;
 	/* test 23: LOW LATENCY (fewer frames of lag, may tear), SCREEN COLOR 0..5, UPSIDE DOWN, STICK DEADZONE threshold */
 	int low_lag, color, flip, dead;
+	/* test 32 (user): FPS COUNTER ON / OFF (OTHER SETTINGS) */
+	int fps_counter;
 	/* test 11: the menu sounds started this frame (1 << MS_* of menusnd.h; the host mixes them, menusnd_mix) and their
 	 * volume 0..256 (SFX, 0 with MUTE); fe_playback_input's sounds come out in the next fe_frame's */
 	unsigned se;
@@ -191,6 +197,8 @@ const char *fe_diag_line(void);   /* test 26: front-end state for the stall/faul
 int fe_init(const FePlatform *p, uint8_t *progs[2]);
 void fe_frame(const FePad *pad, FeOut *out);
 void fe_after_board_frame(void);
+/* test 31 part B: set game-object cheat values (for harness/tests; the CHEATS page also sets them). */
+void fe_cheatfx_config(const CheatFx *c);
 /* Video thread: the finished picture (640x480, the board's orientation doubled, 0xAARRGGBB) from v (a copy of
  * out.vsrc; fe writes its text pages into it) and job. One caller at a time (static scratch). */
 void fe_video(Vdp *v, const FeVideoJob *job, uint32_t *tex);
