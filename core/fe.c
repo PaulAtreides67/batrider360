@@ -144,6 +144,16 @@ static int hide_menu;
 void fe_hide_menu(int on) { hide_menu = on; }
 int fe_stick_dead(void) { return 32767 * host.deadzone / 100; }
 
+/* test 34 (user): website viewer axes (summed sticks past dead zone, y down) and D-pad for web input */
+static int web_ax, web_ay;
+static unsigned web_dpad;
+void fe_web_axes(int x, int y, unsigned dpad)
+{
+	web_ax = x < -32767 ? -32767 : x > 32767 ? 32767 : x;
+	web_ay = y < -32767 ? -32767 : y > 32767 ? 32767 : y;
+	web_dpad = dpad & (FE_UP | FE_DOWN | FE_LEFT | FE_RIGHT);
+}
+
 uint16_t fe_controls(unsigned down)
 {
 	static const uint16_t bit[ACTS] = { 0, FE_SHOT, FE_BOMB, FE_SPECIAL, 0, FE_SHOT | FE_MSTART };
@@ -180,7 +190,7 @@ static uint16_t a_key_game_bits(void)
 enum { PG_TITLE, PG_PRACTICE, PG_PLAY, PG_END, PG_SETTINGS_UNUSED };
 /* the title's menu rows (test 9: ibara360's MENU; test 14: EXIT at the bottom, user: instead of BACK + START held)
  * and the TRAINING page's (test 14, its section below) */
-enum { TM_PLAY, TM_TRAINING, TM_LOAD, TM_REPLAYS, TM_HIST, TM_OPTIONS, TM_EXIT, TM_ROWS };
+enum { TM_PLAY, TM_TRAINING, TM_LOAD, TM_REPLAYS, TM_HIST, TM_WEBSITE, TM_OPTIONS, TM_EXIT, TM_ROWS };
 enum { TR_START, TR_MODE, TR_PLAYER, TR_STAGE, TR_BOSS, TR_MEDAL, TR_RANK, TR_SPEED,
 	TR_DIPS, TR_ROWS };
 /* test 15: TEAM's values (the arcade's SELECT TYPE choices skipped to, CUSTOM = the PLAYER page's riders) and the
@@ -282,6 +292,7 @@ static int host_dirty;
 enum {
 	OV_NONE, OV_OPTIONS, OV_SCREEN, OV_CONTROLS, OV_SOUND, OV_DEBUG, OV_DIPS, OV_STATES, OV_REPLAYS, OV_MANUAL,
 	OV_PROMPT, OV_COMMANDS, OV_PLAYER, OV_CHEATS, OV_GADGETS, OV_HIST,
+	OV_WEB, /* test 34 (user) */
 	OV_N,
 };
 static int ovl, ovl_stack[8], ovl_depth;
@@ -737,7 +748,7 @@ static uint32_t h_splash(void), h_title(void), h_credit(void), h_course(void), h
 	h_secret(void), h_course_pick(void), h_medal_miss(void), h_hb_enemy(void), h_hb_bullet_hw(void),
 	h_hist_medal(void), h_hist_small_b(void), h_hist_big_p(void), h_hist_big_b(void), h_hist_option(void),
 	h_hist_death(void),
-	h_hb_bullet_hh(void);
+	h_hb_bullet_hh(void), h_special_power(void), h_special_option(void);
 
 /* Hook sites: the displaced instruction (checked), the trampoline's copy of it (PC-relative ones made absolute),
  * where the trampoline jumps back to, and the C side. A handler returns the PC to go on at, 0 = the trampoline. */
@@ -787,6 +798,8 @@ static const Hook hooks[] = {
 	{ 0x0098BE, "4C9B000F", "4C9B000F", 0x0098C2, h_hb_enemy },       /* movem.w (A3)+,D0-D3 */
 	{ 0x0099D6, "DC5B", "DC5B", 0x0099D8, h_hb_bullet_hw },            /* add.w (A3)+,D6 */
 	{ 0x0099EC, "DC5B", "DC5B", 0x0099EE, h_hb_bullet_hh },            /* add.w (A3)+,D6 */
+	{ 0x02FDF8, "50F90020E463", "50F90020E463", 0x02FDFE, h_special_power },   /* st.b 0x20E463.l */
+	{ 0x02FFE0, "50F90020E464", "50F90020E464", 0x02FFE6, h_special_option },  /* st.b 0x20E464.l */
 };
 enum { NHOOKS = sizeof hooks / sizeof hooks[0] };
 _Static_assert((int)NHOOKS <= (int)TRAMP_MAX_HOOKS, "tramp_of holds every hook");
@@ -1483,6 +1496,23 @@ static uint32_t h_power(void)
 	return 0xD48;
 }
 
+/* test 34 (user): SPECIAL POWER / OPTION taken */
+static uint32_t h_special_power(void)
+{
+	const uint32_t a6 = br_reg(M68K_REG_A6) & 0xFFFFFF;
+	if (a6 == 0x204062) gadgets_special_taken(0, 0);
+	else if (a6 == 0x2041D4) gadgets_special_taken(1, 0);
+	return 0;
+}
+
+static uint32_t h_special_option(void)
+{
+	const uint32_t a6 = br_reg(M68K_REG_A6) & 0xFFFFFF;
+	if (a6 == 0x204062) gadgets_special_taken(0, 1);
+	else if (a6 == 0x2041D4) gadgets_special_taken(1, 1);
+	return 0;
+}
+
 /* 0x13F4E, "anyone to enter a name?": not for a credit whose score is not kept (spec 5.3). */
 static uint32_t h_name_entry(void)
 {
@@ -1856,19 +1886,26 @@ static void service_enter(void)
 
 static void draw_title_page(void)
 {
-	static const char *const names[TM_ROWS] = { "PLAY", "TRAINING", "LOAD STATE", "REPLAY DATA", "BATTLE HISTORY", "OPTIONS", "EXIT" };
+	static const char *const names[TM_ROWS] = { "PLAY", "TRAINING", "LOAD STATE", "REPLAY DATA", "BATTLE HISTORY",
+		"WEBSITE", "OPTIONS", "EXIT" };
 	/* (test 18: two lines of 18 letters at the plain menu's 2x; the user's PLAY line, the others cut to fit) */
 	/* test 25 (user): English help lines in ibara360's style */
+	/* test 34 (user): WEBSITE row */
 	static const char *const helps[TM_ROWS] = { "START A RUN", "PRACTICE AND\nIMPROVE YOUR SCORE",
-		"CONTINUE FROM A\nSAVE STATE", "WATCH RECORDED\nREPLAYS", "TOTALS OF ALL\nYOUR RUNS", "SCREEN, GADGETS,\nCONTROLS, SOUND",
+		"CONTINUE FROM A\nSAVE STATE", "WATCH RECORDED\nREPLAYS", "TOTALS OF ALL\nYOUR RUNS",
+		"THE OFFICIAL\nWEBSITE", "SCREEN, GADGETS,\nCONTROLS, SOUND",
 		"BACK TO THE\nDASHBOARD" }; /* test 32 (user): A6 shorter helps */
 	if (launch_t < 0 && exit_t < 0 && !ovl) {
 		m_begin(168, 0, "%s", "");
 		J->hm_plain = 1;
 		J->hm_top = 140;
-		for (int i = 0; i < TM_ROWS; i++)
-			m_row(names[i], NULL, i == title_cur, 0, 0);
-		m_help(FE_C_CYAN, helps[title_cur]);
+		for (int i = 0; i < TM_ROWS; i++) {
+			const int dim = i == TM_WEBSITE && !web_ok(); /* test 34 (user) */
+			m_row(names[i], NULL, i == title_cur, dim, 0);
+		}
+		/* test 34 (user): dimmed WEBSITE help */
+		m_help(FE_C_CYAN, title_cur == TM_WEBSITE && !web_ok() ? "NO WEBSITE FILE\nBESIDE THE XEX" :
+			helps[title_cur]);
 		m_line(FE_C_GREEN, "A = CONFIRM");
 	}
 	/* test 17: the arcade's copyright lines are back above (fe_video), the hack's credit under them */
@@ -3567,6 +3604,52 @@ static void rp_input(const FePad *pad)
 	}
 }
 
+/* test 34 (user): website viewer overlay */
+static int web_drep[4]; /* UP, DOWN, LEFT, RIGHT */
+
+static int web_dir_press(int idx, unsigned bit)
+{
+	if (!(web_dpad & bit)) {
+		web_drep[idx] = 0;
+		return 0;
+	}
+	if (web_drep[idx] < 0)
+		return 0;
+	if (web_drep[idx] == 0) {
+		web_drep[idx] = 1;
+		return 1;
+	}
+	web_drep[idx]++;
+	if (web_drep[idx] >= 24 && (web_drep[idx] - 24) % 6 == 0)
+		return 1;
+	return 0;
+}
+
+static void web_input_ovl(const FePad *pad)
+{
+	const uint16_t p = pad->press;
+	WebInput in;
+	int mag;
+	in.dx = in.dy = 0;
+	in.press = 0;
+	/* sticks: squared response, scaled to at most 28 px/frame, sign kept */
+	mag = web_ax < 0 ? -web_ax : web_ax;
+	in.dx = (int)((long long)mag * mag / 32767 * 28 / 32767) * (web_ax < 0 ? -1 : 1);
+	mag = web_ay < 0 ? -web_ay : web_ay;
+	in.dy = (int)((long long)mag * mag / 32767 * 28 / 32767) * (web_ay < 0 ? -1 : 1);
+	if (web_dir_press(0, FE_UP) || web_dir_press(2, FE_LEFT))
+		in.press |= WEB_PREV;
+	if (web_dir_press(1, FE_DOWN) || web_dir_press(3, FE_RIGHT))
+		in.press |= WEB_NEXT;
+	if (p & FE_A) in.press |= WEB_FOLLOW;
+	if (p & (FE_B | FE_BACK)) in.press |= WEB_BACK;
+	if (p & FE_X) in.press |= WEB_LANG;
+	if (p & FE_LB) in.press |= WEB_PGUP;
+	if (p & FE_RB) in.press |= WEB_PGDN;
+	if (!web_input(&in))
+		ovl_back();
+}
+
 /* MANUAL: the main loop shows the pages (out->manual); YOKO a spread of two, TATE one. */
 static void man_input(const FePad *pad)
 {
@@ -3813,6 +3896,7 @@ static void ovl_input(const FePad *pad)
 	case OV_REPLAYS: rp_input(pad); break;
 	case OV_HIST: hist_input(pad); break;
 	case OV_MANUAL: man_input(pad); break;
+	case OV_WEB: web_input_ovl(pad); break; /* test 34 (user) */
 	case OV_PROMPT: prompt_input(pad); break;
 	case OV_PLAYER: player_input(pad); break;
 	case OV_CHEATS: cheats_input(pad); break;
@@ -3856,6 +3940,14 @@ static void title_input(int up, int down, int left, int right, uint16_t press)
 		case TM_LOAD: open_states(0); break;
 		case TM_REPLAYS: open_replays(); break;
 		case TM_HIST: open_hist(); break;
+		case TM_WEBSITE: /* test 34 (user) */
+			if (web_ok()) {
+				ovl_open(OV_WEB);
+				web_open(host.language);
+				web_drep[0] = web_drep[1] = web_drep[2] = web_drep[3] = -1;
+				LOG("fe: WEBSITE");
+			}
+			break;
 		case TM_OPTIONS: ovl_open(OV_OPTIONS); break;
 		case TM_EXIT:
 			hist_flush_dirty(); /* test 32 (B2): save at title EXIT */
@@ -4188,6 +4280,7 @@ void fe_frame(const FePad *pad, FeOut *out)
 	out->held = 0;
 	out->rec = 1;
 	out->manual = 0;
+	out->web = 0; /* test 34 (user) */
 
 	const uint16_t press = pad->press;
 	pad_press = pad->press;
@@ -4426,8 +4519,13 @@ fields:
 		out->man_page = man_page;
 		out->man_lang = host.language;
 	}
-	/* test 23: hold LT to hide the menu box (not the manual page view) */
-	if (hide_menu && !out->manual && j->hm) {
+	/* test 34 (user): website viewer, like manual */
+	if (ovl == OV_WEB) {
+		out->web = 1;
+		web_view(&out->webv);
+	}
+	/* test 23: hold LT to hide the menu box (not the manual / web viewer) */
+	if (hide_menu && !out->manual && !out->web && j->hm) {
 		j->hm = 0;
 		j->hm_n = 0;
 		j->hm_nl = 0;

@@ -87,6 +87,9 @@
 #include "romset.h"
 #include "snap.h"
 #include "vdp.h"
+#include "web.h" /* test 34 (user) */
+#include "webjpeg.h" /* test 34 (user) */
+#include "webhelp.h" /* test 35 (user) */
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
 
@@ -565,6 +568,28 @@ static uint8_t *man_px;                          // MAN_TW * MAN_TH * 2
 static uint8_t *man_z;                           // MAN_ZMAX
 static uint8_t man_work[SNAP_ZWORK_INFLATE];
 
+/* test 34 (user): website viewer */
+enum { WEB_TEX_N = 8, WEB_WANT_N = 6, WEB_JPG_MAX = 1024 * 1024 };
+enum { WEB_QUADS_N = 9 }; /* test 35 (user): 4 tiles + 4 frame + 1 box */
+static XsdkTexture wtex[WEB_TEX_N];
+static uint8_t *web_head_buf;            /* WEB_HEAD_MAX, kept (web.c copies; the service reads the table from the buffer) */
+static uint32_t web_head_n, web_file_n;
+static uint8_t *web_jpg;                 /* WEB_JPG_MAX read buffer */
+static uint32_t *web_px;                 /* WEB_W * WEB_H decode/upload buffer */
+static volatile uint32_t web_want_lock;
+static uint32_t web_want_off[WEB_WANT_N], web_want_len[WEB_WANT_N];
+static int web_want_n;
+static volatile uint32_t web_slot_tile[WEB_TEX_N]; /* 0 = none, else tile offset */
+static uint32_t web_slot_age[WEB_TEX_N]; /* frames since last drawn */
+static uint8_t web_fail[1024];           /* 1 bit-ish per tile (ntiles <= 1024) */
+static int web_shown_n;
+static XsdkTexture web_amber;            /* 4x4 0xFFFFD000 for link frame */
+static XsdkTexture webhelp_page_tex, webhelp_art_tex; /* test 35 (user) */
+static int webhelp_ok; /* test 35 (user) */
+static volatile uint32_t *web_quads[4][WEB_QUADS_N]; /* ring of 4 frames x WEB_QUADS_N quads */
+static int web_quad_frame;
+static int web_tex_ok;
+
 static uint32_t rd_be32(const uint8_t *p)
 {
 	return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
@@ -617,6 +642,50 @@ static void man_open(void)
 	xsdk_log_write("manual: EN %u pages, JA %u pages", (unsigned)man_count[0], (unsigned)man_count[1]);
 }
 
+/* test 34 (user): website viewer file */
+static void web_open_file(void)
+{
+	FILE *f;
+	long sz;
+	uint32_t n, file_n, ndocs = 0, ntiles = 0;
+
+	web_head_n = web_file_n = 0;
+	if (!web_tex_ok || !web_head_buf || !web_jpg || !web_px) {
+		xsdk_log_write("web: viewer unavailable, not opening file");
+		return;
+	}
+	f = fopen("game:/batrider360_web.bin", "rb");
+	if (!f) {
+		xsdk_log_write("web: game:/batrider360_web.bin not found");
+		return;
+	}
+	if (fseek(f, 0, SEEK_END) == 0) {
+		sz = ftell(f);
+		file_n = sz > 0 ? (uint32_t)sz : 0;
+	} else
+		file_n = 0;
+	if (fseek(f, 0, SEEK_SET) != 0)
+		file_n = 0;
+	n = file_n < WEB_HEAD_MAX ? file_n : WEB_HEAD_MAX;
+	if (!n || fread(web_head_buf, 1, n, f) != n) {
+		fclose(f);
+		xsdk_log_write("web: could not read batrider360_web.bin");
+		return;
+	}
+	fclose(f);
+	web_head_n = n;
+	web_file_n = file_n;
+	if (web_load(web_head_buf, n, file_n)) {
+		ndocs = (uint32_t)web_head_buf[8] << 24 | (uint32_t)web_head_buf[9] << 16 |
+			(uint32_t)web_head_buf[10] << 8 | web_head_buf[11];
+		ntiles = (uint32_t)web_head_buf[16] << 24 | (uint32_t)web_head_buf[17] << 16 |
+			(uint32_t)web_head_buf[18] << 8 | web_head_buf[19];
+		xsdk_log_write("web: %u docs, %u tiles", (unsigned)ndocs, (unsigned)ntiles);
+	} else {
+		xsdk_log_write("web: %s", web_why());
+	}
+}
+
 // On the log thread: the wanted pages into the hidden texture.
 static void man_service(void)
 {
@@ -657,6 +726,95 @@ static void man_service(void)
 		tate ? "" : " and the next", (unsigned)(tb_us(tb_read() - t) / 1000));
 }
 
+/* test 34 (user): website viewer - at most ONE tile per pass */
+static void web_service(void)
+{
+	static FILE *f;
+	uint32_t want_off[WEB_WANT_N], want_len[WEB_WANT_N];
+	int want_n, i, j, slot = -1, found = -1;
+	uint32_t off = 0, len = 0, ndocs, nlinks, ntiles, tbase;
+	uint64_t t;
+
+	if (!web_head_n || !web_ok())
+		return;
+	/* copy wanted list */
+	spin_lock(&web_want_lock);
+	want_n = web_want_n;
+	if (want_n > WEB_WANT_N) want_n = WEB_WANT_N;
+	for (i = 0; i < want_n; i++) { want_off[i] = web_want_off[i]; want_len[i] = web_want_len[i]; }
+	spin_unlock(&web_want_lock);
+	if (want_n <= 0)
+		return;
+	ndocs = rd_be32(web_head_buf + 8);
+	nlinks = rd_be32(web_head_buf + 12);
+	ntiles = rd_be32(web_head_buf + 16);
+	tbase = 32 + ndocs * 32 + nlinks * 16;
+	/* first wanted tile not cached and not failed */
+	for (i = 0; i < want_n; i++) {
+		int cached = 0;
+		uint32_t ti;
+		if (!want_off[i] || !want_len[i])
+			continue;
+		for (j = 0; j < WEB_TEX_N; j++)
+			if (__atomic_load_n(&web_slot_tile[j], __ATOMIC_SEQ_CST) == want_off[i]) { cached = 1; break; }
+		if (cached)
+			continue;
+		found = -1;
+		for (ti = 0; ti < ntiles && ti < 1024; ti++) {
+			const uint8_t *tp = web_head_buf + tbase + ti * 8;
+			if (rd_be32(tp) == want_off[i]) { found = (int)ti; break; }
+		}
+		if (found < 0 || web_fail[found])
+			continue;
+		off = want_off[i];
+		len = want_len[i];
+		break;
+	}
+	if (!off || !len || found < 0)
+		return;
+	/* pick a slot: never wanted; a free slot (tile 0) first, else greatest age, age >= 4 */
+	for (i = 0; i < WEB_TEX_N; i++) {
+		uint32_t t0 = __atomic_load_n(&web_slot_tile[i], __ATOMIC_SEQ_CST);
+		uint32_t age;
+		int in_want = 0;
+		for (j = 0; j < want_n; j++)
+			if (want_off[j] && want_off[j] == t0) { in_want = 1; break; }
+		if (in_want)
+			continue;
+		age = __atomic_load_n(&web_slot_age[i], __ATOMIC_SEQ_CST);
+		if (age < 4)
+			continue;
+		if (t0 == 0) { slot = i; break; }
+		if (slot < 0 || age > __atomic_load_n(&web_slot_age[slot], __ATOMIC_SEQ_CST))
+			slot = i;
+	}
+	if (slot < 0)
+		return;
+	if (len > WEB_JPG_MAX) { web_fail[found] = 1; __real_xsdk_log_write("web: tile %u decode failed", (unsigned)found); return; }
+	t = tb_read();
+	__atomic_store_n(&web_slot_tile[slot], 0, __ATOMIC_SEQ_CST);
+	if (__atomic_load_n(&web_slot_age[slot], __ATOMIC_SEQ_CST) < 4)
+		return;
+	if (!f) f = fopen("game:/batrider360_web.bin", "rb");
+	if (!f || fseek(f, (long)off, SEEK_SET) != 0 || fread(web_jpg, 1, len, f) != len) {
+		web_fail[found] = 1;
+		__real_xsdk_log_write("web: tile %u read failed", (unsigned)found);
+		if (f) { fclose(f); f = NULL; }
+		return;
+	}
+	if (!webjpeg_argb(web_jpg, len, web_px, WEB_W, WEB_H)) {
+		web_fail[found] = 1;
+		__real_xsdk_log_write("web: tile %u decode failed", (unsigned)found);
+		return;
+	}
+	xsdk_texture_upload(&wtex[slot], 0, web_px, WEB_W * 4);
+	__atomic_store_n(&web_slot_tile[slot], off, __ATOMIC_SEQ_CST);
+	if (web_shown_n < 20) {
+		web_shown_n++;
+		__real_xsdk_log_write("web: tile %u shown (%u ms)", (unsigned)found, (unsigned)(tb_us(tb_read() - t) / 1000));
+	}
+}
+
 static uint32_t log_main(void *context)
 {
 	(void)context;
@@ -665,6 +823,7 @@ static uint32_t log_main(void *context)
 		save_drain();
 		big_drain();
 		man_service();
+		web_service(); /* test 34 (user) */
 		stall_check();
 		xsdk_thread_sleep(LOG_SLEEP_MS);
 	}
@@ -1059,6 +1218,53 @@ static bool make_video(void)
 			return false;
 		}
 	}
+	/* test 34 (user): website viewer textures/quads (failure not fatal) */
+	web_tex_ok = 1;
+	for (int k = 0; k < WEB_TEX_N; k++) {
+		st = xsdk_texture_create(&wtex[k], XSDK_FORMAT_A8R8G8B8, WEB_W, WEB_H, 1, true);
+		if (!NT_SUCCESS(st)) { web_tex_ok = 0; xsdk_log_write("web: texture %d failed: 0x%08X", k, (unsigned)st); break; }
+	}
+	if (web_tex_ok) {
+		static const uint32_t amber[16] = {
+			0xFFFFD000u,0xFFFFD000u,0xFFFFD000u,0xFFFFD000u,
+			0xFFFFD000u,0xFFFFD000u,0xFFFFD000u,0xFFFFD000u,
+			0xFFFFD000u,0xFFFFD000u,0xFFFFD000u,0xFFFFD000u,
+			0xFFFFD000u,0xFFFFD000u,0xFFFFD000u,0xFFFFD000u };
+		st = xsdk_texture_create(&web_amber, XSDK_FORMAT_A8R8G8B8, 4, 4, 1, true);
+		if (NT_SUCCESS(st))
+			xsdk_texture_upload(&web_amber, 0, amber, 4 * 4);
+		else { web_tex_ok = 0; xsdk_log_write("web: amber texture failed: 0x%08X", (unsigned)st); }
+	}
+	/* test 35 (user): controls box textures; failure turns box off only */
+	webhelp_ok = 0;
+	if (web_tex_ok) {
+		static uint32_t webhelp_px[WEBHELP_W * WEBHELP_PAGE_H];
+		int okp = 1, oka = 1;
+		st = xsdk_texture_create(&webhelp_page_tex, XSDK_FORMAT_A8R8G8B8, WEBHELP_W, WEBHELP_PAGE_H, 1, true);
+		if (NT_SUCCESS(st)) {
+			for (int i = 0; i < WEBHELP_W * WEBHELP_PAGE_H; i++)
+				webhelp_px[i] = webhelp_pal[webhelp_page[i]];
+			xsdk_texture_upload(&webhelp_page_tex, 0, webhelp_px, WEBHELP_W * 4);
+		} else { okp = 0; xsdk_log_write("web: help page texture failed: 0x%08X", (unsigned)st); }
+		st = xsdk_texture_create(&webhelp_art_tex, XSDK_FORMAT_A8R8G8B8, WEBHELP_W, WEBHELP_ART_H, 1, true);
+		if (NT_SUCCESS(st)) {
+			for (int i = 0; i < WEBHELP_W * WEBHELP_ART_H; i++)
+				webhelp_px[i] = webhelp_pal[webhelp_art[i]];
+			xsdk_texture_upload(&webhelp_art_tex, 0, webhelp_px, WEBHELP_W * 4);
+		} else { oka = 0; xsdk_log_write("web: help art texture failed: 0x%08X", (unsigned)st); }
+		webhelp_ok = okp && oka;
+		if (!webhelp_ok)
+			xsdk_log_write("web: controls box unavailable");
+	}
+	if (web_tex_ok) {
+		for (int f = 0; f < 4 && web_tex_ok; f++)
+			for (int q = 0; q < WEB_QUADS_N; q++) { /* test 35 (user) */
+				web_quads[f][q] = xsdk_gpu_alloc(QUAD_VERTICES * STRIDE_BYTES);
+				if (!web_quads[f][q]) { web_tex_ok = 0; xsdk_log_write("web: quad alloc failed"); break; }
+			}
+	}
+	if (!web_tex_ok)
+		xsdk_log_write("web: viewer refused (textures/quads unavailable)");
 	return true;
 }
 
@@ -1229,6 +1435,46 @@ static const Frag *use_frag(int f, int bright, int scan, int color)
 	return fr;
 }
 
+/* test 34 (user): website viewer draw */
+static int web_slot_for(uint32_t off)
+{
+	int i;
+	for (i = 0; i < WEB_TEX_N; i++)
+		if (__atomic_load_n(&web_slot_tile[i], __ATOMIC_SEQ_CST) == off)
+			return i;
+	return -1;
+}
+
+static void web_draw_rect(const FeOut *o, uint32_t width, uint32_t height,
+	float vcx, float vcy, float vw, float vh, int screen,
+	float vx0, float vy0, float vx1, float vy1, float u0, float v0, float u1, float v1,
+	const XsdkTexture *tex, volatile uint32_t *q)
+{
+	float r[4], uv[4][2], px0, px1, py0, py1;
+	float tu0 = u0, tv0 = v0, tu1 = u1, tv1 = v1;
+	const float xs = o->wide ? 1.0f : 4.0f / 3.0f;
+	/* clip to view */
+	if (vx0 < 0.0f) { tu0 += (tu1 - tu0) * (-vx0 / (vx1 - vx0)); vx0 = 0.0f; }
+	if (vy0 < 0.0f) { tv0 += (tv1 - tv0) * (-vy0 / (vy1 - vy0)); vy0 = 0.0f; }
+	if (vx1 > (float)WEB_W) { tu1 -= (tu1 - tu0) * ((vx1 - WEB_W) / (vx1 - vx0)); vx1 = (float)WEB_W; }
+	if (vy1 > (float)WEB_H) { tv1 -= (tv1 - tv0) * ((vy1 - WEB_H) / (vy1 - vy0)); vy1 = (float)WEB_H; }
+	if (vx1 <= vx0 || vy1 <= vy0) return;
+	px0 = vcx + (vx0 - WEB_W * 0.5f) * vw / WEB_W;
+	px1 = vcx + (vx1 - WEB_W * 0.5f) * vw / WEB_W;
+	py0 = vcy + (vy0 - WEB_H * 0.5f) * vh / WEB_H;
+	py1 = vcy + (vy1 - WEB_H * 0.5f) * vh / WEB_H;
+	player_rect(screen, width, height, xs, (px0 + px1) * 0.5f, (py0 + py1) * 0.5f, px1 - px0, py1 - py0, r);
+	for (int i = 0; i < 4; i++) {
+		uv[i][0] = tu0 + (tu1 - tu0) * uv_canvas[screen][i][0];
+		uv[i][1] = tv0 + (tv1 - tv0) * uv_canvas[screen][i][1];
+	}
+	put_quad(q, r, width, height, uv);
+	xsdk_gpu_invalidate(tex->address, tex->size_bytes);
+	xsdk_gpu_set_texture(frags[FRAG_PLAIN].sampler, tex, &samp);
+	xsdk_gpu_set_vertices(0, xsdk_gpu_address(q), QUAD_VERTICES * STRIDE_BYTES);
+	xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, QUAD_VERTICES);
+}
+
 // The gadget canvas (canvas: NULL = none, GADGETS off or nothing drawn yet), then the game texture t over it; or
 // (test 8) the manual's page texture alone (page: NULL = black while the first pages load).
 static void draw(const FeOut *o, const XsdkTexture *canvas, int t, const XsdkTexture *page, uint32_t address,
@@ -1252,6 +1498,59 @@ static void draw(const FeOut *o, const XsdkTexture *canvas, int t, const XsdkTex
 	xsdk_gpu_set_target(width, height);
 	// test 23: UPSIDE DOWN turns the whole frame half round (quad.vert's turn.t.x; use_frag sets it)
 	turn[0] = o->flip ? -1.0f : 1.0f;
+	/* test 34 (user): website viewer */
+	if (o->web) {
+		use_frag(FRAG_PLAIN, 100, 0, 0);
+		float pw, ph, vw, vh, vcx, vcy;
+		const float xs = o->wide ? 1.0f : 4.0f / 3.0f;
+		int qi = 0, qf;
+		player_view(screen, width, height, xs, &pw, &ph);
+		vw = pw; vh = pw * 9.0f / 16.0f;
+		if (vh > ph) { vh = ph; vw = ph * 16.0f / 9.0f; }
+		vcx = pw * 0.5f; vcy = ph * 0.5f;
+		qf = web_quad_frame++ & 3;
+		if (web_tex_ok && web_ok()) {
+			for (int ti = 0; ti < o->webv.ntile && qi < WEB_QUADS_N; ti++) { /* test 35 (user) */
+				const int si = web_slot_for(o->webv.tile[ti].off);
+				if (si < 0) continue;
+				__atomic_store_n(&web_slot_age[si], 0, __ATOMIC_SEQ_CST);
+				if (__atomic_load_n(&web_slot_tile[si], __ATOMIC_SEQ_CST) != o->webv.tile[ti].off)
+					continue;
+				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen,
+					(float)o->webv.tile[ti].x, (float)o->webv.tile[ti].y,
+					(float)o->webv.tile[ti].x + WEB_W, (float)o->webv.tile[ti].y + WEB_H,
+					0.0f, 0.0f, 1.0f, 1.0f, &wtex[si], web_quads[qf][qi++]);
+			}
+			if (o->webv.sel && qi + 4 <= WEB_QUADS_N) { /* test 35 (user) */
+				/* test 35 (user): frame OUTSIDE the text: outer rect sx-4,sy-3,sx+sw+4,sy+sh+3, 3px thick inwards */
+				const float sx = (float)o->webv.sx, sy = (float)o->webv.sy;
+				const float sw = (float)o->webv.sw, sh = (float)o->webv.sh;
+				const float ox0 = sx - 4.0f, oy0 = sy - 3.0f, ox1 = sx + sw + 4.0f, oy1 = sy + sh + 3.0f;
+				const float T = 3.0f;
+				/* top, bottom, left, right */
+				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen, ox0, oy0, ox1, oy0 + T, 0,0,1,1, &web_amber, web_quads[qf][qi++]);
+				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen, ox0, oy1 - T, ox1, oy1, 0,0,1,1, &web_amber, web_quads[qf][qi++]);
+				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen, ox0, oy0 + T, ox0 + T, oy1 - T, 0,0,1,1, &web_amber, web_quads[qf][qi++]);
+				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen, ox1 - T, oy0 + T, ox1, oy1 - T, 0,0,1,1, &web_amber, web_quads[qf][qi++]);
+			}
+			/* test 35 (user): controls box, last (after frame), also while tiles still load */
+			if (webhelp_ok && qi < WEB_QUADS_N) {
+				const int art = o->webv.art < 0 ? 0 : 1;
+				const int bw = WEBHELP_W;
+				const int bh = art ? WEBHELP_ART_H : WEBHELP_PAGE_H;
+				int bx = 10;
+				const int by = WEB_H - 10 - bh;
+				if (o->webv.sel && (o->webv.sx - 4) < (bx + bw) && (o->webv.sy + o->webv.sh + 3) > by)
+					bx = WEB_W - 10 - bw;
+				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen,
+					(float)bx, (float)by, (float)(bx + bw), (float)(by + bh),
+					0.0f, 0.0f, 1.0f, 1.0f,
+					art ? &webhelp_art_tex : &webhelp_page_tex, web_quads[qf][qi++]);
+			}
+		}
+		xsdk_gpu_resolve(address, width, height, CLEAR_ARGB);
+		return;
+	}
 	if (o->manual) {
 		const Frag *const fr = use_frag(FRAG_PLAIN, 100, 0, 0);
 		if (page) {
@@ -1690,6 +1989,14 @@ static bool big_buffers(void)
 	rec.run = malloc(REC_RUNS * sizeof(SnapRun));
 	pb_runs = malloc(REC_RUNS * sizeof(SnapRun));
 	stage_raw = malloc(SNAP_RAW_MAX);
+	/* test 34 (user): website viewer buffers */
+	web_head_buf = malloc(WEB_HEAD_MAX);
+	web_jpg = malloc(WEB_JPG_MAX);
+	web_px = malloc(WEB_W * WEB_H * 4);
+	if (!web_head_buf || !web_jpg || !web_px) {
+		xsdk_log_write("web: buffers unavailable, viewer off");
+		web_tex_ok = 0;
+	}
 	return man_stage && man_px && man_z && slots && rp_buf && rec.run && pb_runs && stage_raw;
 }
 
@@ -1844,6 +2151,19 @@ static uint16_t pad_buttons(INPUT_GAMEPAD *g)
 	}
 	memset(g, 0, sizeof *g);
 	return 0;
+}
+
+static int stick_rescale(int v, int dead)
+{
+	int a;
+
+	if (dead >= 32767)
+		return 0;
+	a = v < 0 ? -v : v;
+	if (a <= dead)
+		return 0;
+	a = (a - dead) * 32767 / (32767 - dead);
+	return v < 0 ? -a : a;
 }
 
 // The pad as the front end's bits: the d-pad or the stick past its dead zone (test 23: STICK DEADZONE from OPTIONS,
@@ -2156,7 +2476,7 @@ static const char *main_at_name(void)
 int main(void)
 {
 	log_file_off();
-	xsdk_log_write("batrider360 version 0.33 (test 33): BATTLE HISTORY rider counts from the chosen team, clears from the ending, EXTENDS / SPECIAL EXTENDS, GOB-ROBO + BAZZCOK boss timers, magnet diagnostic log; test 32: OTHER SETTINGS (LOW LATENCY, LANGUAGE, CONTINUES, STAFF ROLL, FPS COUNTER; no DEFAULT SETTINGS), RANKINGS ARCADE/CHASE!, SHOT FREQUENCY, MANUAL last, magnet fix (no RELEASE), shorter helps; test 31: CHEATS page (ALL CHEATS, INVINCIBLE, INFINITE LIVES/BOMBS moved from TRAINING, HITBOXES, AUTOBOMB, FIXED RANK); test 30: LOW LATENCY stays one frame behind once late (no repeat + skip); test 29: no START jump to the title while booting; the name entry's background stays still; test 28: START RUN and HITBOX helps as ibara360's; test 27b: SCREEN COLOR OUTLINE; test 26's fault handler and stall detector kept"); /* test 33 (user) */
+	xsdk_log_write("batrider360 version 0.35 (test 35): WEBSITE link boxes + frame, controls box, shmuplations English; test 34: WEBSITE (official site JA/EN + art gallery), bomb countdown, special ticks end at death, magnet fix, BASHI mk2 / HAYATE / TSUMUJI / B.HEART timers; test 33: BATTLE HISTORY rider counts from the chosen team, clears from the ending, EXTENDS / SPECIAL EXTENDS, GOB-ROBO + BAZZCOK boss timers, magnet diagnostic log; test 32: OTHER SETTINGS (LOW LATENCY, LANGUAGE, CONTINUES, STAFF ROLL, FPS COUNTER; no DEFAULT SETTINGS), RANKINGS ARCADE/CHASE!, SHOT FREQUENCY, MANUAL last, magnet fix (no RELEASE), shorter helps; test 31: CHEATS page (ALL CHEATS, INVINCIBLE, INFINITE LIVES/BOMBS moved from TRAINING, HITBOXES, AUTOBOMB, FIXED RANK); test 30: LOW LATENCY stays one frame behind once late (no repeat + skip); test 29: no START jump to the title while booting; the name entry's background stays still; test 28: START RUN and HITBOX helps as ibara360's; test 27b: SCREEN COLOR OUTLINE; test 26's fault handler and stall detector kept"); /* test 35 (user) */
 	struct timespec boot_t0, t0;
 	clock_gettime(CLOCK_MONOTONIC, &boot_t0);
 	NTSTATUS st = xsdk_gpu_open();
@@ -2247,6 +2567,7 @@ int main(void)
 					return 1;
 				}
 				man_open();
+				web_open_file(); /* test 34 (user) */
 				slots_read();
 				replays_read();
 			}
@@ -2312,6 +2633,20 @@ int main(void)
 		pad_buttons(&g);
 		// test 23: hold LT to hide the menu box (fe_frame's jobs drop it; the game picture shows under it)
 		fe_hide_menu(g.left_trigger > 30);
+		/* test 34 (user): website viewer axes (sticks summed past dead zone, y down; D-pad alone) */
+		{
+			const int dead = fe_stick_dead();
+			int ax = stick_rescale((int)g.thumb_lx, dead) + stick_rescale((int)g.thumb_rx, dead);
+			int ay = -(stick_rescale((int)g.thumb_ly, dead) + stick_rescale((int)g.thumb_ry, dead));
+			unsigned dpad = 0;
+			if (ax < -32767) ax = -32767; else if (ax > 32767) ax = 32767;
+			if (ay < -32767) ay = -32767; else if (ay > 32767) ay = 32767;
+			if (g.buttons & INPUT_GAMEPAD_DPAD_UP) dpad |= FE_UP;
+			if (g.buttons & INPUT_GAMEPAD_DPAD_DOWN) dpad |= FE_DOWN;
+			if (g.buttons & INPUT_GAMEPAD_DPAD_LEFT) dpad |= FE_LEFT;
+			if (g.buttons & INPUT_GAMEPAD_DPAD_RIGHT) dpad |= FE_RIGHT;
+			fe_web_axes(ax, ay, dpad);
+		}
 		const uint16_t bits = fe_bits(&g) | game_bits(&g);
 		const FePad pad = { bits, (uint16_t)(bits & ~last_bits) };
 		last_bits = bits;
@@ -2611,6 +2946,32 @@ int main(void)
 					page = &mtex[tate][d >> 30 & 1];
 					xsdk_gpu_invalidate(page->address, page->size_bytes);
 				}
+			}
+			/* test 34 (user): website viewer wanted tiles */
+			if (shown.web && web_tex_ok && web_ok()) {
+				int wi = 0;
+				for (int si = 0; si < WEB_TEX_N; si++) {
+					uint32_t age = __atomic_load_n(&web_slot_age[si], __ATOMIC_SEQ_CST);
+					if (age < 0xFFFFFFFFu)
+						__atomic_store_n(&web_slot_age[si], age + 1, __ATOMIC_SEQ_CST);
+				}
+				spin_lock(&web_want_lock);
+				web_want_n = 0;
+				for (int ti = 0; ti < shown.webv.ntile && wi < WEB_WANT_N; ti++, wi++) {
+					web_want_off[wi] = shown.webv.tile[ti].off;
+					web_want_len[wi] = shown.webv.tile[ti].len;
+					web_want_n = wi + 1;
+				}
+				for (int pi = 0; pi < shown.webv.npre && wi < WEB_WANT_N; pi++, wi++) {
+					web_want_off[wi] = shown.webv.pre[pi].off;
+					web_want_len[wi] = shown.webv.pre[pi].len;
+					web_want_n = wi + 1;
+				}
+				spin_unlock(&web_want_lock);
+			} else if (web_want_n) {
+				spin_lock(&web_want_lock);
+				web_want_n = 0;
+				spin_unlock(&web_want_lock);
 			}
 			/* test 26: loop checkpoint for the stall detector */
 			dbg_at = AT_DRAW;

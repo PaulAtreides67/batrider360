@@ -42,8 +42,9 @@ typedef struct {
 	int rate;                          /* +0x10C: 0..7, the game's START+button rate popup "#60".."#7" (0x8972) */
 	uint32_t extend;                   /* test 21: player +0xF8, the next score extend; 0xFFFFFFFF = none left */
 	int bomb_on;                       /* test 21: a bomb runs: bit 4 of the first flags byte (P1 0x204062), see gadgets.c */
-	int bomb_frames;                   /* its frames so far */
-	int bomb_last;                     /* the rider's last bomb's frames (0 = none yet) */
+	int bomb_left;                     /* test 34 (user): frames left on the running bomb */
+	int bomb_last;                     /* test 34 (user): the running bomb's total while on, else the rider's last finished bomb */
+	int sp_power, sp_option;           /* test 34 (user): SPECIAL ticks, cleared at death */
 	int formation;                     /* the options' formation (test 6), only the Battle Garegga guests (riders 9-12)
 	                                      have one: player +0x22 = 0 V (also the default and after a respawn), 2 BACK,
 	                                      4 FRONT, 6 CIRCLE, 8 CONTROL (the commands 623A 282A 828A 41236A 421A, or C
@@ -141,6 +142,7 @@ const char *gad_scene_name(int scene);            /* "" when unknown */
 void gadgets_reset(void);              /* a new credit: forget the stage scores, times and input history */
 void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode);
 void gadgets_music(GadgetState *g, int tune, const char *title);   /* br_music(), br_music_title() */
+void gadgets_special_taken(int pl, int option); /* test 34 (user): SPECIAL POWER(0) / OPTION(1) taken */
 
 /* ---- drawing (gadgets_draw.c) ---- */
 /* layouts: YOKO = 16:9 (CHASE! panels in a CHASE! credit), TATE, YOKO_ORIG (v0.20) = 16:9 in an ORIGINAL program: the

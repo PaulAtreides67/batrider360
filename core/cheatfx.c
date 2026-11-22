@@ -47,6 +47,8 @@ static int bullet_live(int i)
 }
 
 static int16_t rd16s(uint32_t a) { return (int16_t)br_rd16(a); }
+/* unsigned positions: the 0xE000+ wrap zone is above/left of the screen, not below/right */
+static int world(uint16_t v) { return v >= 0xE000 ? (int)v - 0x10000 : (int)v; }
 static void wr16s(uint32_t a, int16_t v) { br_wr16(a, (uint16_t)v); }
 
 static void b_clear(int i)
@@ -87,8 +89,8 @@ typedef struct { uint32_t h; int16_t x, y; int del; } BGroup;
 static int b1_group(BGroup *g, int ng, uint32_t h, int16_t x, int16_t y)
 {
 	for (int i = 0; i < ng; i++) {
-		int dx = (int)x - (int)g[i].x;
-		int dy = (int)y - (int)g[i].y;
+		int dx = (int16_t)(x - g[i].x);
+		int dy = (int16_t)(y - g[i].y);
 		if (dx < 0) dx = -dx;
 		if (dy < 0) dy = -dy;
 		if (g[i].h == h && dx <= 16 && dy <= 16)
@@ -152,8 +154,8 @@ static void do_bullets(int fewer, int pct)
 			int16_t x = rd16s(b + 0x2A);
 			int16_t y = rd16s(b + 0x2C);
 			for (int gi = 0; gi < ng; gi++) {
-				int dx = (int)x - (int)g[gi].x;
-				int dy = (int)y - (int)g[gi].y;
+				int dx = (int16_t)(x - g[gi].x);
+				int dy = (int16_t)(y - g[gi].y);
 				if (dx < 0) dx = -dx;
 				if (dy < 0) dy = -dy;
 				if (g[gi].h == h && dx <= 16 && dy <= 16) {
@@ -176,8 +178,8 @@ static void do_bullets(int fewer, int pct)
 			int16_t x = rd16s(b + 0x2A);
 			int16_t y = rd16s(b + 0x2C);
 			if (was_live[i] && old_h[i] == h) {
-				int dx = (int)x - (int)old_x[i];
-				int dy = (int)y - (int)old_y[i];
+				int dx = (int16_t)(x - old_x[i]);
+				int dy = (int16_t)(y - old_y[i]);
 				/* the |dx|,|dy| sanity limit: about 24 px per frame, in the +2A/+2C unit (1/128 px: 24 px = 3072) */
 				if (dx >= -3072 && dx <= 3072 && dy >= -3072 && dy <= 3072) {
 					int scale = pct - 100;
@@ -257,7 +259,7 @@ static void do_fall_speed(int pct)
 		int16_t y = live ? rd16s(b + 0x26) : 0;
 		int16_t x = live ? rd16s(b + 0x28) : 0;
 		if (live && i_live[i] && i_handler[i] == h && is_falling_item(h)) {
-			int dy = (int)y - (int)i_y[i];
+			int dy = (int16_t)(y - i_y[i]);
 			if (dy >= -4096 && dy <= 4096) {
 				int scale = pct - 100;
 				int sy = dy * scale * 256 + i_ry[i];
@@ -290,8 +292,8 @@ static int p1_flies(void)
 static void do_magnet(int range_full)
 {
 	if (!p1_flies()) return;
-	int16_t py = rd16s(P1_Y);
-	int16_t px = rd16s(P1_X);
+	int py = world(br_rd16(P1_Y)), px = world(br_rd16(P1_X));
+	if (py < 0 || py >= 0xA000 || px < 0 || px >= 0xA000) return;
 	for (int i = 0; i < ITEM_N; i++) {
 		uint32_t b = ITEMA + (uint32_t)i * ITEM_SIZE;
 		if (!(br_rd8(b) & 0x80)) { i_rel[i] = 0; continue; }
@@ -300,10 +302,9 @@ static void do_magnet(int range_full)
 		 * +1E != 0 skip below dropped them, so they flew off the top/bottom of the screen with the magnet on */
 		if (br_rd16(b + 0x1E) != 0 && !is_scatter_item(h)) continue;
 		if (!is_item_kind(h)) continue;
-		int16_t iy = rd16s(b + 0x26);
-		int16_t ix = rd16s(b + 0x28);
-		int dy = (int)py - (int)iy;
-		int dx = (int)px - (int)ix;
+		int iy = world(br_rd16(b + 0x26)), ix = world(br_rd16(b + 0x28));
+		int dy = py - iy;
+		int dx = px - ix;
 		int ady = dy < 0 ? -dy : dy;
 		int adx = dx < 0 ? -dx : dx;
 		int inrange = range_full || (ady <= MAG_R_LO && adx <= MAG_R_LO);
@@ -363,8 +364,8 @@ void cheatfx_after_frame(const CheatFx *c)
 	
 	/* test 33: magnet diagnostic - detect items that were live last frame and are dead now */
 	if (c->magnet && magnet_diag_count < 300) {
-		int16_t p1y = rd16s(P1_Y);
-		int16_t p1x = rd16s(P1_X);
+		int p1y = world(br_rd16(P1_Y));
+		int p1x = world(br_rd16(P1_X));
 		/* read m_pulled_slot before do_magnet clears it */
 		int pulled_copy[ITEM_N];
 		for (int i = 0; i < ITEM_N; i++) pulled_copy[i] = m_pulled_slot[i];
@@ -374,12 +375,14 @@ void cheatfx_after_frame(const CheatFx *c)
 				uint32_t b = ITEMA + (uint32_t)i * ITEM_SIZE;
 				int live_now = (br_rd8(b) & 0x80) != 0;
 				if (!live_now) {
-					int dy = (int)p1y - (int)i_y[i];
-					int dx = (int)p1x - (int)i_x[i];
+					int iy = world((uint16_t)i_y[i]);
+					int ix = world((uint16_t)i_x[i]);
+					int dy = p1y - iy;
+					int dx = p1x - ix;
 					if (dy < -0x800 || dy > 0x800 || dx < -0x800 || dx > 0x800) {
 						if (magnet_diag_count < 300) {
 							LOG("magnet-diag: item gone slot %d h %06X y %d x %d p1y %d p1x %d pulled %d range %d",
-								i, i_handler[i], i_y[i], i_x[i], p1y, p1x, pulled_copy[i], c->range);
+								i, i_handler[i], iy, ix, p1y, p1x, pulled_copy[i], c->range);
 							magnet_diag_count++;
 						}
 					}

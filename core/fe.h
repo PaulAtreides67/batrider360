@@ -23,6 +23,7 @@
 #include <stdint.h>
 #include "cheatfx.h"
 #include "vdp.h"
+#include "web.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -154,6 +155,9 @@ typedef struct {
 	int req, req_arg;          /* FE_REQ_* for the main loop */
 	int manual;                /* the manual is shown (instead of the game): page man_page (from 0) in man_lang */
 	int man_page, man_lang;    /* (YOKO shows man_page and the next as a spread) */
+	/* test 34 (user): the website viewer */
+	int web;
+	WebView webv;
 	int smooth;                /* test 23: FILTER 0 NEAREST .. 4 LANCZOS (replaces SMOOTHING) */
 	/* test 10 (ibara360's GENERAL SCREEN): BRIGHTNESS percent (100 = as it is), the scanlines' darkness percent (0 =
 	 * none), the display's shape (wide: 16:9, else 4:3, ASPECT RATIO with AUTO resolved) and where the game goes:
@@ -189,6 +193,8 @@ void fe_display(int wide);
 void fe_hide_menu(int on);
 /* test 23: the stick dead zone threshold (0..32767), from STICK DEADZONE in OPTIONS */
 int fe_stick_dead(void);
+/* test 34 (user): website viewer axes (sticks summed past dead zone, -32767..32767, y down; D-pad as FE_* bits) */
+void fe_web_axes(int x, int y, unsigned dpad);
 const char *fe_diag_line(void);   /* test 26: front-end state for the stall/fault log (any thread) */
 
 /* progs[FE_CHASE], progs[FE_ORIGINAL]: the two programs (progpatch_make); hooks are written into both. Call after

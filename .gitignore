@@ -32,3 +32,11 @@
 !/tools/manual/manual_ja.html
 !/tools/manual/art/*
 !/ref/**
+# test 34-35: the website viewer, its packer and data
+!/xsdk/xsdk_present.c
+!/xsdk/webjpeg.c
+!/xsdk/webjpeg.h
+!/xsdk/webhelp.h
+!/tools/web/*.py
+!/tools/web/en.json
+!/tools/web/shmup_map.json

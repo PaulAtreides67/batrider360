@@ -518,8 +518,7 @@ void gadgets_draw(uint32_t *canvas, int screen, int chase, const GadgetState *g,
 		text_in(c, RECT(WEAPON_2), 1, 1, p->formation == 5 ? T_AMBER : T_WHITE,
 			p->active && p->formation >= 0 ? form[!wide][p->formation] : "-");
 		text_in(c, RECT(WEAPON_3), 1, 1, T_WHITE, p->active ? num(b, (uint32_t)p->bombs) : "-");
-		/* Bomb (test 21): the frames of the bomb running (amber, its gauge draining against the rider's last bomb, or
-		 * filling with the frames when the rider has none yet); outside a bomb the last bomb's frames dim, gauge empty */
+		/* test 34 (user): bomb left counts down */
 		{
 			const int16_t *row = RECT(WEAPON_4), *gb = RECT(WBOMB);
 			fill(c, gb[0], gb[1], gb[2], gb[3], 0xFF101010);
@@ -527,18 +526,11 @@ void gadgets_draw(uint32_t *canvas, int screen, int chase, const GadgetState *g,
 				strcpy(b, "-");
 				text_in(c, row, 1, 1, T_WHITE, b);
 			} else if (p->bomb_on) {
-				num(b, (uint32_t)p->bomb_frames);
+				num(b, (uint32_t)p->bomb_left);
 				strcat(b, "F");
 				text_in(c, row, 1, 1, T_AMBER, b);
-				int fw;
-				if (p->bomb_last > 0) {
-					int left = p->bomb_last - p->bomb_frames;
-					fw = gb[2] * (left < 0 ? 0 : left) / p->bomb_last;
-				} else {
-					const int e = p->bomb_frames > 240 ? 240 : p->bomb_frames;
-					fw = gb[2] * e / 240;
-				}
-				fill(c, gb[0], gb[1], fw, gb[3], 0xFFE0A000);
+				if (p->bomb_last > 0)
+					fill(c, gb[0], gb[1], gb[2] * p->bomb_left / p->bomb_last, gb[3], 0xFFE0A000);
 			} else {
 				if (p->bomb_last > 0)
 					strcat(num(b, (uint32_t)p->bomb_last), "F");
@@ -552,7 +544,7 @@ void gadgets_draw(uint32_t *canvas, int screen, int chase, const GadgetState *g,
 			const int16_t *r = ga_rect[screen][GA_WEAPON_5 + i];
 			const int s = r[3] - 6, x = r[0] + r[2] - s - 2, y = r[1] + 3;
 			frame_rect(c, x, y, s, s, 0xFF949494);
-			if (i ? g->sp_option : g->sp_power)
+			if (i ? p->sp_option : p->sp_power) /* test 34 (user): shown player's tick */
 				blit(c, sp->wtick, x + (s - ga_spr[sp->wtick].w) / 2, y + s - ga_spr[sp->wtick].h, 0xFFFFFF);
 		}
 	}

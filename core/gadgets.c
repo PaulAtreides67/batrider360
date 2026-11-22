@@ -22,11 +22,13 @@ enum {
 	PL_PILOT = 0x12, PL_TEAM = 0x1A, PL_FORM = 0x22, PL_SCORE = 0xF4, PL_EXTEND = 0xF8, PL_OPTLV = 0x104, PL_RATE = 0x10C,
 	PL_SHOTLV = 0x110, PL_SHOTP = 0x111, PL_BOMBS = 0x112, PL_BGAUGE = 0x113, PL_CHARGE = 0x117, PL_OPTS = 0x118,
 	IN_P1 = 0x203456, IN_P2 = 0x203457, IN_SYS = 0x203459,
+	CLOCK_1024 = 0x2034DA,             /* test 34 (user): +1024 per frame */
 	NEXT_DROP = 0x20E457, MEDAL = 0x20E459, DROP_P = 0x20E45A, DROP_B = 0x20E45B, DROP_M = 0x20E45C,
 	DROP_BIGP = 0x20E45D, DROP_BIGB = 0x20E45E, DROP_OPT = 0x20E45F, DROP_1UP = 0x20E460,
 	SP_POWER = 0x20E463, SP_OPTION = 0x20E464,
 	DEMO = 0x20E69D, COURSE = 0x20E6A6, STAGE_NO = 0x20E6A9, SCENE = 0x20E6AA,
 	COND_GSQUID = 0x20E6B2, COND_BASHIR, COND_BASHIMK2, COND_GOBROBO, COND_BASHI, COND_BHEART,
+	BHEART_DEADLINE = 0x20E9B4,        /* test 34 (user): 0xFFFFFFFF = none */
 	GLOBAL_TIMEOUT = 0x20E9B8,
 	RANK = 0x20F9D0, RANK_START = 0x20F9D8, STAGE_ORDER = 0x20F9E0, TEAMSZ = 0x20F9FD, VBLANKS = 0x20FD46,
 	ENEMIES = 0x20869A, ENEMY_N = 96, ENEMY_SIZE = 114,
@@ -62,6 +64,15 @@ static int drop_item(int k)
 
 static const int medal_values[19] = { 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000,
 	2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000 };
+
+/* test 34 (user): bomb lengths in frames, rider 0..17: gauge, stock, part-gauge, amount */
+static const uint16_t bomb_len[18][4] = {
+	{ 27, 29, 28, 22 }, { 231, 311, 204, 23 }, { 27, 28, 27, 21 }, { 294, 388, 220, 23 },
+	{ 175, 216, 139, 21 }, { 163, 203, 128, 21 }, { 197, 255, 164, 22 }, { 208, 235, 163, 22 },
+	{ 101, 107, 81, 22 }, { 33, 41, 37, 20 }, { 222, 285, 166, 22 }, { 196, 223, 127, 22 },
+	{ 201, 247, 159, 22 }, { 26, 27, 26, 22 }, { 45, 49, 48, 22 }, { 92, 96, 68, 22 },
+	{ 15, 15, 15, 22 }, { 329, 356, 281, 22 },
+};
 
 /* Baffo's checkbox order */
 const char *const gad_cond_names[GAD_CONDS] = {
@@ -121,7 +132,8 @@ static const Boss bosses[] = {
 	{ 0x079B0C, "BUILDING", { H(0) }, { { 0, -1 } } },
 	{ 0x0799BE, "BUILDING", { H(28) }, { { 28, -1 } } },
 	{ 0x04DE40, "BASHINET", { H(0), H(2) }, { { 2, 2 } } },
-	{ 0x0516D0, "BASHImk2", { H(0) }, { { 2, 2 } } },
+	{ 0x0516D0, "BASHImk2", { H(0) }, { { 0, 0 } } },
+	{ 0x051128, "BASHImk2", { { -1 } }, { { 2, 2 } } }, /* test 34 (user): script 0x051128 part 2 */
 	{ 0x049960, "BASHI-R", { H(2) }, { { 2, 2 } } },
 	/* test 33 (T): GOB-ROBO's clock is part 42 of its own enemy 0x04C23C (f46 counts down ~1 per frame, log gob_orig);
 	 * the main part 0 (0x04C7F4) has none */
@@ -147,9 +159,21 @@ static int32_t timeout(uint32_t e, int src)
 	switch (src) {
 	case 1: return (int32_t)rd32(e + 66);
 	case 2: return (int32_t)rd32(e + 70);
-	case 3: {                              /* test 21 (user): B.HEART / B.H.mk2 count up to 0x960 (67CF0, 67D52): count down */
-		const int v = 0x960 - rd16(e + 72);
-		return v < 0 ? 0 : v;
+	case 3: { /* test 34 (user): B.HEART/B.H.mk2 2 phases + deadline phase 3 */
+		const uint16_t phase = (uint16_t)rd16(e + 70);
+		const int w48 = rd16(e + 72);
+		const uint32_t deadline = rd32(BHEART_DEADLINE);
+		const uint32_t clock = rd32(CLOCK_1024);
+		const int32_t left = deadline == 0xFFFFFFFFu ? -1 :
+			deadline > clock ? (int32_t)((deadline - clock) / 1024) : 0;
+		if (phase >= 4)
+			return left;
+		{
+			int v = 0x960 - w48;
+			if (v < 0) v = 0;
+			if (left >= 0 && left < v) v = left;
+			return v;
+		}
 	}
 	case 4: return rd16(e + 74);
 	case 5: return rd16(e + 104);
@@ -197,18 +221,23 @@ static struct {
 	int played[GAD_STAGES];
 } H;
 
-/* test 21: the bombs, per player: a run of bit 4 of the first flags byte (see gadgets_update); the frames of the last
- * bomb of each rider (pilot 0..17). Kept out of the save state (STIO) on purpose. */
+/* test 34 (user): bomb run per player, last finished bomb per rider. Not in STIO. */
 static struct {
-	int on[2], n[2], rider[2];
+	int on[2], n[2], rider[2], kind[2], total[2], prev_bombs[2], prev_gauge[2];
 	int last[18];
+	int learned[18][2];               /* kinds 0 gauge, 1 stock */
 } BH;
+/* test 34 (user): SPECIAL latches [pl][0=power,1=option], 0/1/-1 unknown */
+static int sp_latch[2][2];
 
 void gadgets_reset(void)
 {
 	memset(&H, 0, sizeof H);
 	memset(&BH, 0, sizeof BH);
 	BH.rider[0] = BH.rider[1] = -1;
+	BH.prev_bombs[0] = BH.prev_bombs[1] = -1;
+	BH.prev_gauge[0] = BH.prev_gauge[1] = -1;
+	memset(sp_latch, 0, sizeof sp_latch); /* test 34 (user) */
 	H.last_in[0] = H.last_in[1] = 0xFF;  /* default.lay: p1_last_input = 0xff, so the first frame sets P1 */
 	H.cur_row = -1;
 }
@@ -217,6 +246,13 @@ void gadgets_reset(void)
 void gadgets_state_io(Stio *s)
 {
 	STIO(s, H);
+	if (s->load) { /* test 34 (user): STIO shape unchanged */
+		sp_latch[0][0] = sp_latch[0][1] = -1;
+		sp_latch[1][0] = sp_latch[1][1] = -1;
+		BH.on[0] = BH.on[1] = 0;
+		BH.prev_bombs[0] = BH.prev_bombs[1] = -1;
+		BH.prev_gauge[0] = BH.prev_gauge[1] = -1;
+	}
 }
 
 static void player(GadgetPlayer *p, uint32_t base, int in_addr, int start_bit)
@@ -282,6 +318,12 @@ static void attract_blank(GadgetState *g)
 	}
 }
 
+void gadgets_special_taken(int pl, int option) /* test 34 (user) */
+{
+	if (pl >= 0 && pl < 2 && (option == 0 || option == 1))
+		sp_latch[pl][option] = 1;
+}
+
 void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode)
 {
 	R = ram;
@@ -333,23 +375,61 @@ void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode)
 	player(&g->p[0], P1, IN_P1, 0x20);
 	player(&g->p[1], P2, IN_P2, 0x40);
 	/* test 21 (user: the Bomb row): a bomb runs while bit 4 of the player's first flags byte is set (set by the bomb
-	 * launch 0x30694/0x30650, cleared when it ends); its frames are counted per gadgets_update, kept per rider */
+	 * launch 0x30694/0x30650, cleared when it ends). test 34 (user): it counts down from the length measured for the
+	 * rider and kind (stock = +0x112 dropped, else the gauge +0x113 before the launch), or the rider's last such bomb */
 	for (int pl = 0; pl < 2; pl++) {
 		GadgetPlayer *p = &g->p[pl];
-		const int on = p->active && (rd8(pl ? P2 : P1) & 0x10) != 0;
+		const uint32_t base = pl ? P2 : P1;
+		const int on = p->active && (rd8(base) & 0x10) != 0;
 		if (on) {
-			if (!BH.on[pl])
-				BH.on[pl] = 1, BH.n[pl] = 0, BH.rider[pl] = p->pilot;
+			if (!BH.on[pl]) {
+				const int bombs = rd8(base + PL_BOMBS);
+				const int r = p->pilot;
+				BH.on[pl] = 1;
+				BH.n[pl] = 0;
+				BH.rider[pl] = r;
+				if (r < 0 || r >= 18) {
+					BH.kind[pl] = 0;
+					BH.total[pl] = 0;
+				} else if (bombs < BH.prev_bombs[pl] || BH.prev_bombs[pl] < 0) {
+					BH.kind[pl] = 1;
+					BH.total[pl] = BH.learned[r][1] ? BH.learned[r][1] : bomb_len[r][1];
+				} else if (BH.prev_gauge[pl] >= 40) {
+					BH.kind[pl] = 0;
+					BH.total[pl] = BH.learned[r][0] ? BH.learned[r][0] : bomb_len[r][0];
+				} else {
+					const int a = BH.prev_gauge[pl] > 0 ? BH.prev_gauge[pl] : 1;
+					const int G = bomb_len[r][0], P = bomb_len[r][2], A = bomb_len[r][3];
+					int total = P + (a - A) * (G - P) / (40 - A);
+					BH.kind[pl] = 2;
+					BH.total[pl] = total < 1 ? 1 : total;
+				}
+			}
 			BH.n[pl]++;
-		} else if (BH.on[pl]) {
-			if (BH.rider[pl] >= 0 && BH.rider[pl] < 18 && BH.n[pl])
-				BH.last[BH.rider[pl]] = BH.n[pl];
-			BH.on[pl] = 0;
+			p->bomb_on = 1;
+			p->bomb_left = BH.total[pl] > BH.n[pl] ? BH.total[pl] - BH.n[pl] : 0;
+			p->bomb_last = BH.total[pl];
+		} else {
+			if (BH.on[pl]) {
+				const int r = BH.rider[pl], k = BH.kind[pl];
+				if (r >= 0 && r < 18 && BH.n[pl])
+					BH.last[r] = BH.n[pl];
+				if ((k == 0 || k == 1) && r >= 0 && r < 18 && p->active && rd8(base + 0x115) != 0xFF) {
+					const int n = BH.n[pl], table = bomb_len[r][k];
+					if (n * 4 >= table * 3 && n * 4 <= table * 5)
+						BH.learned[r][k] = n;
+				}
+				BH.on[pl] = 0;
+			}
+			BH.prev_bombs[pl] = rd8(base + PL_BOMBS);
+			BH.prev_gauge[pl] = rd8(base + PL_BGAUGE);
+			{
+				const int r = p->pilot;
+				p->bomb_on = 0;
+				p->bomb_left = 0;
+				p->bomb_last = r >= 0 && r < 18 ? BH.last[r] : 0;
+			}
 		}
-		const int rider = BH.on[pl] ? BH.rider[pl] : p->pilot;
-		p->bomb_on = BH.on[pl];
-		p->bomb_frames = BH.on[pl] ? BH.n[pl] : 0;
-		p->bomb_last = rider >= 0 && rider < 18 ? BH.last[rider] : 0;
 	}
 	for (int i = 0; i < 2; i++)
 		if (g->p[i].in != H.last_in[i]) {
@@ -380,6 +460,20 @@ void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode)
 		const int s2 = rd8(STAGE_ORDER), s3 = rd8(STAGE_ORDER + 1), s4 = rd8(STAGE_ORDER + 2);
 		g->sp_power = rd8(SP_POWER) != 0;
 		g->sp_option = rd8(SP_OPTION) != 0;
+		/* test 34 (user): SPECIAL ticks clear at death */
+		for (int pl = 0; pl < 2; pl++) {
+			const uint32_t base = pl ? P2 : P1;
+			if (!g->p[pl].active || rd8(base + 0x115) == 0xFF) {
+				sp_latch[pl][0] = sp_latch[pl][1] = 0;
+			} else {
+				if (sp_latch[pl][0] < 0)
+					sp_latch[pl][0] = g->sp_power && rd8(base + PL_SHOTLV) == 3 ? 1 : 0;
+				if (sp_latch[pl][1] < 0)
+					sp_latch[pl][1] = g->sp_option && rd8(base + PL_OPTLV) == 2 ? 1 : 0;
+			}
+			g->p[pl].sp_power = sp_latch[pl][0] == 1 && g->sp_power;
+			g->p[pl].sp_option = sp_latch[pl][1] == 1 && g->sp_option;
+		}
 		const int o1 = (origins & 1) != 0, o2 = (origins & 2) != 0, o4 = (origins & 4) != 0;
 		const int envy = cond3(s2 == 1, o1, (s3 == 1 && g->sp_power) || (s4 == 1 && g->sp_option));
 		const int blunt = cond3(s2 == 2, o1, (s3 == 2 && g->sp_power) || (s4 == 2 && g->sp_option));
@@ -433,9 +527,16 @@ void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode)
 			for (int k = 0; k < 6 && b->time[k].src; k++)
 				if (b->time[k].part == ANY)
 					src = b->time[k].src;
+		if (src == 7 && part > 16) /* test 34 (user): TSUMUJI/HAJATE helper parts 18,20 */
+			src = 0;
 		if (src) {
 			const int32_t t = timeout(e, src);
-			if (t != 0 || src == 7) {          /* test 22: attacks left reaches 0 for the last attack: show 0 */
+			if (src == 3) { /* test 34 (user): show 0, hide negative */
+				if (t >= 0) {
+					g->boss_timer = t;
+					t_name = b->name;
+				}
+			} else if (t != 0 || src == 7) {  /* test 22: attacks left reaches 0 for the last attack: show 0 */
 				g->boss_timer = t < 0 ? -t : t;   /* the digits show |t| / 60 */
 				t_name = b->name;
 			}

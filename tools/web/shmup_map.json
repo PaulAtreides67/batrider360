@@ -1,0 +1,201 @@
+{
+  "source": "Armed Police Batrider – Story, Characters, Setting - shmuplations.com.htm",
+  "credit": "English translation: shmuplations.com, with corrections",
+  "pages": {
+    "story.html": {"credit": "Timeline translation: shmuplations.com, with corrections (NTSC-J, shmupforums)", "blocks": [
+      {"runs": [9, 9], "text": "The year 2019 AD."},
+      {"runs": [10, 10], "text": "An artificial island floating 2 km south of Manhattan island called \"Zenovia\"."},
+      {"runs": [11, 18], "text": "Fifteen years ago, the island was built as a hardship measure by the Government, as a response to the increase in the crime rate due to artificial denseness. GiganTech Cybertron (GC company), which had been rapidly growing then, started building a large-scale facility in the city. People fleeing from Manhattan Island moved one after another. It brought about a \"New New York\" boom.", "replace": [["due to artificial denseness", "due to overcrowding"]]},
+      {"runs": [19, 32], "text": "However, as time goes by, the problems of location conditions and the ownership of the islands surfaced. Contrary to the original speculation, the crime rate skyrocketed. Furthermore, the island's body started expanding into the main island, and in time the whole island became a massive slum. And in a few years the island, with GC's building standing in it's center, continued to rapidly grow into a distorted vision. It was like a nightmare. The island started housing many wanted criminals and cyborg surgery was done in secrecy. The change was not limited to the inside of the island, and more violent crimes than ever happened to \"old\" New York.", "replace": [["the island's body started expanding into the main island, and", "the island itself was built onto again and again, and"], ["standing in it's center", "standing in its center"], ["The island started housing many wanted criminals and cyborg surgery was done in secrecy.", "The island became a lawless zone, roamed by violent criminals with cyborg surgery."]]},
+      {"runs": [33, 34], "text": "Frustrated, the Government decided on a drastic measure, to create an external organization to the police force comprised of convicted criminals, in exchange for their freedom."},
+      {"runs": [35, 35], "text": "\"Police officers supposed to not exist\". Zero Cops."},
+      {"runs": [36, 43], "text": "It was decided to let them crack down on violent crime and illegal activities at the Government's behest. They're controlled by a \"chip\" embedded on their temples, breaking free after reaching a degree of contribution. However, in the case of non-compliance, a current will flow directly into their brain, causing immediate death.", "replace": [["crack down on violent crime and illegal activities at the Government's behest", "crack down on violent crime and carry out the Government's illegal operations"], ["causing immediate death.", "causing agony, or else they face a swift death."]]},
+      {"runs": [44, 50], "text": "Their mission is to invade Zenovia as teams of three. While suppressing violent crimes, they must both collect evidence that GC has full control of the island, is performing cybernetic surgery experiments and practical testing of newly developed weapons, and destroy GC for good."},
+      {"runs": [51, 51], "text": "Zenovia Timeline 1992-2020"},
+      {"runs": [53, 54], "p": "1992:", "after": ": "},
+      {"runs": [56, 56], "p": "1994:", "after": ": "},
+      {"runs": [58, 58], "p": "1996:", "after": ": "},
+      {"runs": [60, 60], "p": "1998:", "after": ": "},
+      {"runs": [61, 61], "text": "That same year"},
+      {"runs": [62, 64], "p": "That same year: The United States government launches", "after": ": "},
+      {"runs": [66, 68], "p": "1999:", "after": ": "},
+      {"runs": [70, 72], "p": "2002:", "after": ": "},
+      {"runs": [74, 76], "p": "2003:", "after": ": "},
+      {"runs": [77, 77], "text": "That same year"},
+      {"runs": [78, 78], "p": "That same year: The Arab Nations", "after": ": "},
+      {"runs": [80, 81], "p": "2004:", "after": ": "},
+      {"runs": [83, 85], "p": "2006:", "after": ": "},
+      {"runs": [86, 86], "text": "That same year"},
+      {"runs": [87, 87], "p": "That same year: Corporate law", "after": ": "},
+      {"runs": [89, 90], "p": "2009:", "after": ": "},
+      {"runs": [92, 92], "p": "2010:", "after": ": ", "replace": [["deaths due to the disaster reached 20,000 with", "deaths due to the disaster reached 20,000,000 with"]]},
+      {"runs": [93, 93], "text": "That same year"},
+      {"runs": [94, 94], "p": "That same year: The world", "after": ": "},
+      {"runs": [96, 96], "p": "2015:", "after": ": "},
+      {"runs": [98, 100], "p": "2016:", "after": ": "},
+      {"runs": [102, 102], "p": "2017:", "after": ": "},
+      {"runs": [103, 103], "text": "That same year"},
+      {"runs": [104, 104], "p": "That same year: GC Co. owns", "after": ": "},
+      {"runs": [105, 105], "text": "That same year"},
+      {"runs": [106, 108], "p": "That same year: The United States government, concerned", "after": ": "},
+      {"runs": [110, 112], "p": "2018:", "after": ": "},
+      {"runs": [114, 114], "p": "2019:", "after": ": ", "replace": [["created weapons and cyborgs for illegal immigrants and criminals", "tested weapons and cyborg surgery on squatters and criminals"]]},
+      {"runs": [115, 115], "text": "That same year"},
+      {"runs": [116, 118], "p": "That same year: The government decides", "after": ": "}
+    ]},
+
+    "chara.html": {"width": 520, "blocks": [
+      {"runs": [10, 10], "text": "Former Police Team"},
+      {"runs": [11, 11], "text": "D.D."},
+      {"runs": [22, 22], "text": "Former Police Team"},
+
+      {"runs": [23, 23], "text": "D.D. (23)"},
+      {"runs": [24, 24], "text": "Crime: Drug Trafficking (False)"},
+      {"runs": [25, 33], "p": "His foolhardy, reckless"},
+      {"runs": [34, 38], "p": "While he has a strong sense of justice"},
+
+      {"runs": [43, 43], "text": "Shorty (22)"},
+      {"runs": [44, 44], "text": "Crime: Drug Trafficking (False)"},
+      {"runs": [45, 56], "p": "Short of stature"},
+      {"runs": [57, 67], "p": "On top of her quick temper", "replace": [["who has received the 5th degree in the North American martial arts tournament", "who placed fifth in the North American martial arts tournament"], ["and George are certainly", "and Juuji are certainly"]]},
+
+      {"runs": [72, 72], "text": "Juuji (28)"},
+      {"runs": [73, 74], "text": "Crime: Rampage within Police Station; Several Injured"},
+      {"runs": [75, 82], "p": "As a police officer he was teamed up"},
+      {"runs": [83, 93], "p": "Juuji has Japanese ancestry", "replace": [["but he does not show anything, nor does he recite the typical monk’s mantra of “Life is suffering.”", "but now he recites the typical monk’s mantra of “Life is suffering” and shows no sign of remorse."]]},
+
+      {"runs": [99, 99], "text": "Maria (15)"},
+      {"runs": [100, 100], "text": "Crime: Anti-social Religious Cult Activities"},
+      {"runs": [101, 117], "p": "Several years ago the religious cult"},
+      {"runs": [118, 130], "p": "When she was young, Maria"},
+
+      {"runs": [135, 135], "text": "Golden (25)"},
+      {"runs": [136, 136], "text": "Crime: Marriage Fraud"},
+      {"runs": [137, 152], "p": "The world’s number one playboy"},
+      {"runs": [153, 163], "p": "When Golden was 12 years old"},
+
+      {"runs": [168, 168], "text": "Strawman (33)"},
+      {"runs": [169, 169], "text": "Crime: Terrorist Activities"},
+      {"runs": [170, 189], "p": "Famed bomb maker", "links": ["Little Earth"]},
+      {"runs": [190, 196], "p": "As for his personality"},
+
+      {"runs": [202, 202], "text": "Birthday (24)"},
+      {"runs": [203, 203], "text": "Crime: Multiple Bank Robbery"},
+      {"runs": [204, 215], "p": "The beautiful redhead Birthday", "replace": [["her lover who", "her husband who"]]},
+      {"runs": [216, 225], "p": "If you ask Birthday"},
+
+      {"runs": [231, 231], "text": "Tag-T (26)"},
+      {"runs": [232, 232], "text": "Crime: Criminal Bike Gang Leader"},
+      {"runs": [233, 242], "p": "Former leader of"},
+      {"runs": [243, 255], "p": "With his strong sense of duty"},
+
+      {"runs": [260, 260], "text": "Adam (19)"},
+      {"runs": [261, 261], "text": "Crime: Murders"},
+      {"runs": [262, 275], "p": "Adam was the top professional killer"},
+      {"runs": [276, 285], "p": "For as long as he can remember"}
+    ]},
+
+    "stage.html": {"blocks": [
+      {"runs": [11, 11], "text": "Megaclass Armed Hovercar “Conflict”"},
+      {"runs": [13, 13], "text": "High Mobility Bomber “Buzzcock”"},
+      {"runs": [15, 15], "text": "Prototype Automated Patrol Robot “Boredom”"},
+      {"runs": [17, 17], "text": "Positional Defense Model Mobile Fortress “Deviate”"},
+      {"runs": [18, 18], "text": "HIGHWAY"},
+      {"runs": [23, 23], "text": "Positional Defense Total Annihilator “Grubby”"},
+      {"runs": [25, 25], "text": "Ultimate Magnetic Suppresion Craft “Discharge”"},
+
+      {"runs": [27, 27], "p": "Hey, D.D. here"},
+      {"runs": [28, 28], "text": "Megaclass Armed Hovercar “Conflict”"},
+      {"runs": [29, 29], "p": "An armed hovercar that has attacked"},
+      {"runs": [30, 30], "p": "Fire stations on every block"},
+
+      {"runs": [32, 32], "p": "Hey, you there!"},
+      {"runs": [33, 33], "text": "High Mobility Bomber “Buzzcock”"},
+      {"runs": [34, 34], "p": ["Intelligence has confirmed", "In addition to its two large cartridge"], "replace": [["Buzzcock is the first to be equipped with a high-powered laser sword and accompanying multi-optic cannon system", "Buzzcock is equipped with a multi-optic cannon system, starting with a high-powered laser sword"]]},
+
+      {"runs": [36, 36], "p": "Hellloo! My name is Golden"},
+      {"runs": [37, 37], "text": "Prototype Automated Patrol Robot “Boredom”"},
+      {"runs": [38, 38], "p": "A machine created by GC Corp.", "replace": [["Its outer shell is highly mobile and composed of 5 parts, and it can", "It is equipped with 5 high-mobility thrusters, and it can"]]},
+
+      {"runs": [40, 40], "p": "Ugh, what the"},
+      {"runs": [41, 41], "text": "Positional Defense Model Mobile Fortress “Deviate”"},
+      {"runs": [42, 42], "p": "Disguised as a sewer treatment facility"},
+
+      {"runs": [43, 43], "text": "HIGHWAY"},
+      {"runs": [44, 48], "p": "Having discovered the mastermind", "link_after": "Could it be those ", "links": ["th", "re", "e"]},
+
+      {"runs": [50, 50], "p": "Having captured Envy"},
+      {"runs": [51, 51], "text": "Positional Defense Total Annihilator “Grubby”"},
+      {"runs": [52, 52], "p": "As the years passed"},
+
+      {"runs": [54, 56], "p": "We have successfully reached the President", "links": ["bald bastard"]},
+      {"runs": [57, 57], "text": "Ultimate Magnetic Suppresion Craft “Discharge”"},
+      {"runs": [58, 60], "p": "GC Corp’s secret experimental weapon", "links": ["President Gigayama"]}
+    ]},
+
+    "guest.html": {"width": 440, "blocks": [
+      {"runs": [10, 10], "text": "GAIN, the Warrior"},
+      {"runs": [11, 11], "text": "CHITTA, the Magic-user"},
+      {"runs": [12, 12], "text": "MIYAMOTO, the Samurai Dragon"},
+      {"runs": [13, 13], "text": "BORNNAM, the Necromancer"},
+      {"runs": [14, 14], "text": "B. Wayne"},
+      {"runs": [15, 15], "text": "J. Wayne"},
+      {"runs": [16, 16], "text": "Car-Pet"},
+
+      {"runs": [17, 17], "text": "GAIN, the Warrior (27)"},
+      {"runs": [18, 24], "p": "A self-styled ultimate warrior"},
+      {"runs": [25, 25], "p": "“I don’t know what the hell"},
+
+      {"runs": [32, 32], "text": "CHITTA, the Magic-user (21)"},
+      {"runs": [33, 38], "p": "A youthful magician"},
+      {"runs": [39, 39], "p": "“When this is over"},
+
+      {"runs": [46, 46], "text": "MIYAMOTO, the Samurai Dragon (71)"},
+      {"runs": [47, 52], "p": "A golden Samurai Dragon"},
+      {"runs": [53, 53], "p": "“I smell evil"},
+
+      {"runs": [59, 59], "text": "BORNNAM, the Necromancer (Age Unknown)"},
+      {"runs": [60, 65], "p": "An evil Necromancer"},
+      {"runs": [66, 66], "p": "“Ah, the shadows of evil"},
+
+      {"runs": [73, 73], "text": "B. Wayne (29)"},
+      {"runs": [74, 78], "p": "A young genius engineer and pilot."},
+      {"runs": [79, 79], "p": "“Our battle"},
+
+      {"runs": [88, 88], "text": "J. Wayne (27)"},
+      {"runs": [89, 95], "p": "Like his brother, a genius engineer"},
+      {"runs": [96, 96], "p": "“We’re not running away"},
+
+      {"runs": [105, 105], "text": "Car-Pet (19)"},
+      {"runs": [106, 111], "p": "Three years ago she competed"},
+      {"runs": [112, 112], "p": "“They still haven’t made me"}
+    ]},
+
+    "enemy.html": {"blocks": [
+      {"runs": [10, 10], "text": "Envy"},
+      {"runs": [11, 11], "text": "Sobut"},
+      {"runs": [12, 12], "text": "Blunt"},
+      {"runs": [13, 13], "text": "Gigayama Tiger"},
+      {"runs": [15, 15], "p": "Sentenced to 500 years"},
+      {"runs": [16, 16], "p": "Sentenced to 350 years"},
+      {"runs": [17, 17], "p": "Sentenced to 325 years"},
+      {"runs": [18, 18], "p": "Key figure behind the transformation"},
+      {"runs": [19, 19], "p": "At over 2 meters tall"}
+    ]},
+
+    "result.html": {"blocks": [
+      {"runs": [1, 1], "text": "Batrider Character Popularity Poll Results!"},
+      {"runs": [2, 2], "p": "Hello everyone, Chitta here!"},
+      {"runs": [5, 6], "text": "Favorite Characters to Use"},
+      {"runs": [10, 11], "text": "Character you Love"},
+      {"runs": [15, 16], "text": "Character you Hate"},
+      {"runs": [24, 24], "text": "Carpet"},
+      {"runs": [26, 26], "text": "Carpet"},
+      {"runs": [38, 38], "text": "D.D."},
+      {"runs": [39, 39], "p": "Character you Hate 1.", "from": "And there you have it"},
+      {"runs": [40, 40], "p": "Chitta is deeply moved"},
+      {"runs": [41, 41], "p": "But aside from all that"},
+      {"runs": [42, 42], "p": "To everyone who supported this game"}
+    ]}
+  }
+}

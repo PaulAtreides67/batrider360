@@ -17,10 +17,12 @@ set(THIRD_SOURCES ${TP}/musashi/m68kcpu.c ${GEN}/m68kops.c ${TP}/musashi/softflo
 set(CXX_SOURCES ${ROOT}/core/ym.cpp ${TP}/ymfm/src/ymfm_opm.cpp)
 
 # test 23: xsdk's present (ibara360's copy) for LOW LATENCY tearing; built with xsdk's private headers
-add_executable(batrider360 main.c xsdk_present.c ${CORE_SOURCES} ${THIRD_SOURCES} ${CXX_SOURCES})
+add_executable(batrider360 main.c xsdk_present.c webjpeg.c ${CORE_SOURCES} ${THIRD_SOURCES} ${CXX_SOURCES})
 set_source_files_properties(xsdk_present.c PROPERTIES INCLUDE_DIRECTORIES "${XSDK_ROOT}/src" COMPILE_OPTIONS "-w")
+# test 34 (user): website viewer JPEG decode
+set_source_files_properties(webjpeg.c PROPERTIES COMPILE_OPTIONS "-w")
 set_target_properties(batrider360 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON CXX_STANDARD 17)
-target_include_directories(batrider360 PRIVATE ${ROOT}/core ${TP}/musashi ${GEN} ${TP}/z80 ${TP}/ymfm/src ${TP}/zlib)
+target_include_directories(batrider360 PRIVATE ${ROOT}/core ${TP}/musashi ${GEN} ${TP}/z80 ${TP}/ymfm/src ${TP}/zlib ${TP}/stb)
 target_compile_definitions(batrider360 PRIVATE "MUSASHI_CNF=\"m68kconf_br.h\"")
 target_compile_options(batrider360 PRIVATE -O2 -g -fno-strict-aliasing -fwrapv)
 set_source_files_properties(main.c ${CORE_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Wno-unused-parameter")
