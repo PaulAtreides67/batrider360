@@ -38,6 +38,7 @@ static uint8_t latch[4];               /* 0,1: 68k -> Z80; 2,3: Z80 -> 68k */
 static int irq4, nmi_line, busreq, zbank;
 static int vpos;
 static int cyc_over;
+static int cyc_burn;                    /* test 36 (user) */
 static uint32_t frames;
 /* The tune playing (test 6, GADGETS' Music panel): the 68000's command pair on the latches, 0x20 then nn
  * (0x2E7E): nn 00..19 = a tune (MUSIC TEST's numbers), 0x21 / 0x20,0xE0 = stop; 0x20,nn >= 0x20 = an effect. */
@@ -179,7 +180,7 @@ static void z80_reset(void)
 
 static int hpos(void)
 {
-	int h = m68k_cycles_run() * 432 / CYC68K_LINE;
+	int h = (m68k_cycles_run() + cyc_burn) * 432 / CYC68K_LINE;   /* test 36 (user) */
 	return h > 431 ? 431 : h;
 }
 
@@ -480,7 +481,10 @@ void br_run_frame(void)
 		/* the last instruction's overshoot is owed by the next line */
 		if (!hold_main) {
 			int want = CYC68K_LINE - cyc_over;
-			cyc_over = m68k_execute(want > 0 ? want : 1) - want;
+			cyc_burn = 0;                              /* test 36 (user) */
+			const int ran = m68k_execute(want > 0 ? want : 1);
+			cyc_over = ran + cyc_burn - want;
+			cyc_burn = 0;
 		}
 		if (clock_fn) {
 			t1 = clock_fn();
@@ -629,6 +633,9 @@ const uint8_t *br_text_glyphs(void) { return vdp.txgfx; }
 uint8_t *br_zram_for_tests(void) { return zram; }   /* the PC harness's replay checks */
 uint32_t br_reg(int which) { return m68k_get_reg(NULL, (m68k_register_t)which); }
 void br_set_reg(int which, uint32_t v) { m68k_set_reg((m68k_register_t)which, v); }
+
+/* test 36 (user): only from a host hook; n cycles pass with no instruction run. */
+void br_burn_cycles(int n) { cyc_burn += n; m68k_modify_timeslice(-n); }
 uint8_t br_rd8(uint32_t a) { return (uint8_t)m68k_read_memory_8(a); }
 uint16_t br_rd16(uint32_t a) { return rd16(a); }
 void br_wr8(uint32_t a, uint8_t v) { m68k_write_memory_8(a, v); }

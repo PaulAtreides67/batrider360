@@ -10,19 +10,14 @@
 
 enum {
 	P1 = 0x204062, P2 = 0x2041D4, P_SIZE = 0x172,         /* player structs, side * P_SIZE */
-	PL_TEAM = 0x1A, PL_SCORE = 0xF4, PL_EXTEND = 0xF8, PL_BOMBS = 0x112,
-	CHASE_NEXT_EXTEND = 0x201022,                         /* CHASE!'s next-extend threshold (u32, side 0 only) */
+	PL_TEAM = 0x1A, PL_SCORE = 0xF4, PL_BOMBS = 0x112,
 	CS_BANK = 0x201026,                                    /* CHASE! banked lives */
 	MEDAL = 0x20E459, MEDAL_TOP = 0x24,                   /* the next medal's rung; 0x24 = 18 * 2 = 10000 */
-	IN_P1 = 0x203456, IN_P2 = 0x203457,                   /* input bytes: bit 4 = shot */
+	IN_PLAY = 0x20E6A0,                                    /* test 36 (user): 0xFF while a stage is in play */
 	TEAMSZ = 0x20F9FD,                                    /* team size - 1 (fe.c TEAM_LAST, gadgets.c count_lives) */
 	ITEMA = 0x207DDA, ITEM_N = 40, ITEM_SIZE = 0x38,      /* item slots, live = bit 7 of byte 0 */
 	ENEMIES = 0x20869A, ENEMY_N = 96, ENEMY_SIZE = 114,
 	FL_ACTIVE = 0x80, FL_BOMB = 0x10,                     /* the struct's first byte: active (bit 7), bomb on (bit 4) */
-	SHOTS_VERIFIED = 0,                                   /* shots: fallback rule (see hist_vblank); "-" on page 1 */
-	SMALLP_VERIFIED = 0,                                  /* small P: no award site verified (0x2FC64 dispatch is contact, not an award) */
-	EXTENDS_VERIFIED = 1,                                 /* H3: extends = every life gained while in play (rising lives count) */
-	ONEUP_VERIFIED = 1,                                   /* H3: special extends = non-score life gains (lives delta - score extend) */
 };
 
 typedef struct {
@@ -92,9 +87,6 @@ static struct {
 	int bomb_last;                 /* bit 4 of the flags byte at the last vblank */
 	unsigned stock_last;           /* the bomb stock at the last vblank */
 	uint32_t score_last;           /* the score at the last in-play vblank */
-	uint32_t ext_last;             /* the next-extend field at the last vblank */
-	int ext_seen;
-	int shot_last;                 /* the shot bit at the last vblank */
 	int team_n;
 	uint32_t team[4];              /* the team's rider ids (0..17), latched when the side first played */
 	int lives_last;                /* H3: riders flying (+ CHASE! bank) at the last vblank */
@@ -163,12 +155,6 @@ static void unpack(int m, const uint8_t *p)
 static uint32_t rd32(uint32_t a) { return (uint32_t)br_rd16(a) << 16 | br_rd16(a + 2); }
 static uint32_t side_base(int s) { return s ? P2 : P1; }
 static int side_active(int s) { return (br_rd8(side_base(s)) & FL_ACTIVE) != 0; }
-static uint32_t ext_addr(int m, int s)
-{
-	return m == HIST_CHASE ? CHASE_NEXT_EXTEND : side_base(s) + PL_EXTEND;
-}
-static int ext_sides(int m) { return m == HIST_CHASE ? 1 : 2; }
-
 /* H3: lives = riders flying among the team's first TEAMSZ+1 (at most 4) + CHASE! bank (gadgets.c count_lives rule). */
 static int count_lives(int m, int s)
 {
@@ -252,8 +238,6 @@ static void run_begin(void)
 	for (int s = 0; s < 2; s++) {
 		sd[s].bomb_last = (br_rd8(side_base(s)) & FL_BOMB) != 0;
 		sd[s].stock_last = br_rd8(side_base(s) + PL_BOMBS);
-		sd[s].shot_last = (br_rd8(s ? IN_P2 : IN_P1) & 0x10) != 0;
-		sd[s].ext_seen = 0;
 	}
 }
 
@@ -269,9 +253,7 @@ void hist_state_loaded(void)
 	for (int s = 0; s < 2; s++) {
 		sd[s].bomb_last = (br_rd8(side_base(s)) & FL_BOMB) != 0;
 		sd[s].stock_last = br_rd8(side_base(s) + PL_BOMBS);
-		sd[s].ext_seen = 0;
 		sd[s].lives_seen = 0;      /* H3: relatch lives so a load does not count as gains */
-		sd[s].shot_last = (br_rd8(s ? IN_P2 : IN_P1) & 0x10) != 0;
 	}
 	memset(item_counted, 0, sizeof item_counted);
 	LOG("history: state loaded, edges relatched\n");
@@ -409,7 +391,6 @@ void hist_vblank(int in_run, int eligible, int mode)
 		if (!sd[s].played) {
 			sd[s].played = 1;
 			latch_team(s);
-			sd[s].ext_seen = 0;
 		}
 		sd[s].score_last = rd32(base + PL_SCORE);
 		/* bombs: rising edge of bit 4 with the stock down by one in the same frame (RESEARCH_B sect. 3) */
@@ -419,17 +400,11 @@ void hist_vblank(int in_run, int eligible, int mode)
 			add32(&c->bombs);
 		sd[s].bomb_last = bomb;
 		sd[s].stock_last = stock;
-		/* H3: score-extend threshold moved? (used to classify life gains) */
-		int score_ext = 0;
-		if (s < ext_sides(mode)) {
-			const uint32_t v = rd32(ext_addr(mode, s));
-			if (sd[s].ext_seen && v > sd[s].ext_last)
-				score_ext = 1;
-			sd[s].ext_last = v;
-			sd[s].ext_seen = 1;
-		}
-		/* H3: every life gained while in play, any source (rising lives count). SPECIAL EXTENDS = not a score extend. */
-		{
+		/* test 36 (user): phantom extends: SELECT TEAM writes team words (lives 0->1->2) before "fe: team";
+		 * while not in play, relatch and count nothing. Every life gained while in play adds to extends. */
+		if (br_rd8(IN_PLAY) != 0xFF) {
+			sd[s].lives_seen = 0;
+		} else {
 			const int lives = count_lives(mode, s);
 			if (!sd[s].lives_seen) {
 				sd[s].lives_last = lives;
@@ -437,24 +412,15 @@ void hist_vblank(int in_run, int eligible, int mode)
 			} else if (lives > sd[s].lives_last) {
 				const int gained = lives - sd[s].lives_last;
 				if (count) {
-					LOG("history: extend side %d: lives %d -> %d, %s, next-extend %08X\n", s, sd[s].lives_last, lives,
-					    score_ext ? "score" : "special", (unsigned)sd[s].ext_last);
-					for (int g = 0; g < gained; g++) {
-						add32(&c->extends);          /* total extends (any source) */
-						if (!score_ext)
-							add32(&c->oneups);   /* special extend: non-score life gain */
-					}
+					LOG("history: extend side %d: lives %d -> %d\n", s, sd[s].lives_last, lives);
+					for (int g = 0; g < gained; g++)
+						add32(&c->extends);
 				}
 				sd[s].lives_last = lives;
 			} else {
 				sd[s].lives_last = lives;
 			}
 		}
-		/* shots: FALLBACK (not verified): a rising edge of the shot input bit while in play */
-		const int shot = (br_rd8(s ? IN_P2 : IN_P1) & 0x10) != 0;
-		if (count && shot && !sd[s].shot_last && SHOTS_VERIFIED == 0)
-			add32(&c->shots);
-		sd[s].shot_last = shot;
 	}
 	if (death_pend) {
 		if (death_seen) {
@@ -500,15 +466,17 @@ static int first_for_item(uint32_t item)
 void hist_pickup(int kind, int side, uint32_t item)
 {
 	HistCounters *c = &rec[cur];
+	uint32_t *counted = 0;
+	const char *name = 0;
 	if (!event_ok(side))
 		return;
 	switch (kind) {
-	case HIST_SMALL_P: if (SMALLP_VERIFIED) add32(&c->p_small); break;
+	case HIST_SMALL_P: counted = &c->p_small; name = "small P"; break;
 	case HIST_SMALL_B: add32(&c->b_small); break;
-	case HIST_BIG_P: add32(&c->p_big); break;
+	case HIST_BIG_P: counted = &c->p_big; name = "big P"; break;
 	case HIST_BIG_B: add32(&c->b_big); break;
 	case HIST_OPTION: add32(&c->options); break;
-	case HIST_SPECIAL_EXTEND: /* H3: counted by lives delta in hist_vblank, not by pickup event */ break;
+	case HIST_SPECIAL_EXTEND: counted = &c->oneups; name = "special extend"; break; /* test 36 (user) */
 	case HIST_MEDAL: {
 		/* read before the routine writes MEDAL: the medal picked at the top rung is the 10000 one */
 		const int top = br_rd8(MEDAL) == MEDAL_TOP;
@@ -520,6 +488,20 @@ void hist_pickup(int kind, int side, uint32_t item)
 	default:
 		return;
 	}
+	if (counted) { /* test 36 (user) */
+		add32(counted);
+		LOG("history: pickup %s side %d item %06X: %u\n", name, side, (unsigned)item, (unsigned)*counted);
+	}
+}
+
+/* test 36 (user): shots fired in a volley. */
+void hist_shot(int side, unsigned n)
+{
+	HistCounters *c = &rec[cur];
+	if (!event_ok(side) || n == 0 || n > 64)
+		return;
+	c->shots += n;
+	dirty = 1;
 }
 
 void hist_medal_lost(int side, uint32_t item)
@@ -546,16 +528,18 @@ void hist_init(int mode, const uint8_t *bytes, size_t len)
 		return;
 	memset(&rec[mode], 0, sizeof rec[mode]);
 	ver = (bytes && len >= HIST_BYTES) ? get32(bytes + 4) : 0;
-	if (!bytes || len < HIST_BYTES || get32(bytes) != HIST_MAGIC || (ver != HIST_VERSION && ver != 1) ||
+	if (!bytes || len < HIST_BYTES || get32(bytes) != HIST_MAGIC || (ver != 1 && ver != 2 && ver != HIST_VERSION) ||
 	    get32(bytes + 8) != (uint32_t)mode) {
 		LOG("history: %s: no usable file (zeros)\n", mode == HIST_CHASE ? "CHASE!" : "ARCADE");
 	} else {
 		unpack(mode, bytes);
-		if (ver == 1) {
-			/* v1: extends/oneups slots had old semantics; zero them (H3) */
+		if (ver == 1 || ver == 2) {
+			/* test 36 (user): v1/v2 extends, oneups, shots rules were wrong */
 			rec[mode].extends = 0;
 			rec[mode].oneups = 0;
-			LOG("history: %s: v1 upgraded (extends/special extends zeroed)\n", mode == HIST_CHASE ? "CHASE!" : "ARCADE");
+			rec[mode].shots = 0;
+			LOG("history: %s: v%u upgraded (extends/special extends/shots zeroed)\n",
+				mode == HIST_CHASE ? "CHASE!" : "ARCADE", (unsigned)ver);
 		}
 		LOG("history: %s loaded: runs %u\n", mode == HIST_CHASE ? "CHASE!" : "ARCADE", (unsigned)rec[mode].runs);
 	}
@@ -638,9 +622,9 @@ int hist_page_rows(int mode, int page, char lab[][24], char val[][32], int max)
 		fmt_num(c->runs, v, sizeof v); set_row(lab, val, n++, "RUNS", v, max);
 		fmt_num(c->clears, v, sizeof v); set_row(lab, val, n++, "CLEARS", v, max);
 		fmt_num(c->total_score, v, sizeof v); set_row(lab, val, n++, "TOTAL SCORE", v, max);
-		if (EXTENDS_VERIFIED) fmt_num(c->extends, v, sizeof v); else snprintf(v, sizeof v, "-");
+		fmt_num(c->extends, v, sizeof v);
 		set_row(lab, val, n++, "EXTENDS", v, max);
-		if (SHOTS_VERIFIED) fmt_num(c->shots, v, sizeof v); else snprintf(v, sizeof v, "-");
+		fmt_num(c->shots, v, sizeof v); /* test 36 (user) */
 		set_row(lab, val, n++, "SHOTS FIRED", v, max);
 		fmt_num(c->bombs, v, sizeof v); set_row(lab, val, n++, "BOMBS USED", v, max);
 		fmt_num(c->deaths, v, sizeof v); set_row(lab, val, n++, "DEATHS", v, max);
@@ -651,13 +635,13 @@ int hist_page_rows(int mode, int page, char lab[][24], char val[][32], int max)
 		fmt_num(c->medals, v, sizeof v); set_row(lab, val, n++, "MEDALS", v, max);
 		fmt_num(c->medals_top, v, sizeof v); set_row(lab, val, n++, "10000 MEDALS", v, max);
 		fmt_num(c->medals_top_lost, v, sizeof v); set_row(lab, val, n++, "10000 MEDALS MISSED", v, max);
-		if (SMALLP_VERIFIED) fmt_num(c->p_small, v, sizeof v); else snprintf(v, sizeof v, "-");
+		fmt_num(c->p_small, v, sizeof v); /* test 36 (user) */
 		set_row(lab, val, n++, "SHOT POWER SMALL", v, max);
 		fmt_num(c->p_big, v, sizeof v); set_row(lab, val, n++, "SHOT POWER LARGE", v, max);
 		fmt_num(c->b_small, v, sizeof v); set_row(lab, val, n++, "BOMBS SMALL", v, max);
 		fmt_num(c->b_big, v, sizeof v); set_row(lab, val, n++, "FULL BOMBS", v, max);
 		fmt_num(c->options, v, sizeof v); set_row(lab, val, n++, "OPTIONS", v, max);
-		if (ONEUP_VERIFIED) fmt_num(c->oneups, v, sizeof v); else snprintf(v, sizeof v, "-");
+		fmt_num(c->oneups, v, sizeof v);
 		set_row(lab, val, n++, "SPECIAL EXTENDS", v, max);
 		return n < max ? n : max;
 	}

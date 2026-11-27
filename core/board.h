@@ -82,6 +82,8 @@ void br_profile_take(BrProfile *p);    /* the totals since the last take */
 /* 68000 access for hooks and the front end. */
 uint32_t br_reg(int which);            /* Musashi register enum (M68K_REG_D0 ...) */
 void br_set_reg(int which, uint32_t v);
+/* test 36 (user): only from a host hook; n cycles pass with no instruction run. */
+void br_burn_cycles(int n);
 uint8_t br_rd8(uint32_t a);
 uint16_t br_rd16(uint32_t a);
 void br_wr8(uint32_t a, uint8_t v);

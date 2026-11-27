@@ -78,7 +78,7 @@ enum { OV_SET = 0x80000000u, OV_OPAQUE = 0x40000000u };
 
 static FePlatform plat;
 static uint8_t *prog[2];
-enum { TRAMP_MAX_HOOKS = 36 };          /* test 32: 26 + 6 history hooks */
+enum { TRAMP_MAX_HOOKS = 40 };          /* test 36 (user): 26 + 6 history hooks + 3 */
 static uint32_t tramp_of[TRAMP_MAX_HOOKS];
 static uint32_t tramp_used;
 
@@ -747,7 +747,7 @@ static uint32_t h_splash(void), h_title(void), h_credit(void), h_course(void), h
 	h_setup(void), h_name_entry(void), h_hit(void), h_text_dma(void), h_type(void), h_opts(void), h_power(void),
 	h_secret(void), h_course_pick(void), h_medal_miss(void), h_hb_enemy(void), h_hb_bullet_hw(void),
 	h_hist_medal(void), h_hist_small_b(void), h_hist_big_p(void), h_hist_big_b(void), h_hist_option(void),
-	h_hist_death(void),
+	h_hist_death(void), h_hist_small_p(void), h_hist_shot(void), h_hist_sp_extend(void), /* test 36 (user) */
 	h_hb_bullet_hh(void), h_special_power(void), h_special_option(void);
 
 /* Hook sites: the displaced instruction (checked), the trampoline's copy of it (PC-relative ones made absolute),
@@ -800,6 +800,10 @@ static const Hook hooks[] = {
 	{ 0x0099EC, "DC5B", "DC5B", 0x0099EE, h_hb_bullet_hh },            /* add.w (A3)+,D6 */
 	{ 0x02FDF8, "50F90020E463", "50F90020E463", 0x02FDFE, h_special_power },   /* st.b 0x20E463.l */
 	{ 0x02FFE0, "50F90020E464", "50F90020E464", 0x02FFE6, h_special_option },  /* st.b 0x20E464.l */
+	/* test 36 (user) */
+	{ 0x02FC9A, "203C00000100", "203C00000100", 0x02FCA0, h_hist_small_p },          /* small P pickup */
+	{ 0x0303C2, "3E390020E6E4", "3E390020E6E4", 0x0303C8, h_hist_shot },              /* move.w $20e6e4.l,d7 */
+	{ 0x030214, "303C0034", "303C0034", 0x030218, h_hist_sp_extend },                /* secret extend, runs once */
 };
 enum { NHOOKS = sizeof hooks / sizeof hooks[0] };
 _Static_assert((int)NHOOKS <= (int)TRAMP_MAX_HOOKS, "tramp_of holds every hook");
@@ -1251,6 +1255,49 @@ static uint32_t h_hist_death(void)
 {
 	hist_death(hist_side());
 	return 0;
+}
+
+/* test 36 (user): a displaced move's flags: N Z from v, V C clear, X kept */
+static void move_flags(uint32_t v, uint32_t msb)
+{
+	uint32_t sr = br_reg(M68K_REG_SR);
+	sr &= ~0x0F;                     /* clear N Z V C */
+	if (v == 0)
+		sr |= 0x04;                  /* Z */
+	if (v & msb)
+		sr |= 0x08;                  /* N */
+	br_set_reg(M68K_REG_SR, sr);
+}
+
+/* test 36 (user) */
+static uint32_t h_hist_small_p(void)
+{
+	hist_pickup(HIST_SMALL_P, hist_side(), br_reg(M68K_REG_A4) & 0xFFFFFF);
+	br_set_reg(M68K_REG_D0, 0x100);
+	move_flags(0x100, 0x80000000); 
+	br_burn_cycles(12 - 4); 
+	return 0x02FCA0;
+}
+
+static uint32_t h_hist_shot(void)
+{
+	int n = br_rd16(0x20E6E4); 
+	hist_shot((br_reg(M68K_REG_A1) & 0xFFFFFF) == P2 ? 1 : 0, n);
+	uint32_t d7 = br_reg(M68K_REG_D7);
+	br_set_reg(M68K_REG_D7, (d7 & 0xFFFF0000) | n); 
+	move_flags(n, 0x8000); 
+	br_burn_cycles(16 - 4); 
+	return 0x0303C8;
+}
+
+static uint32_t h_hist_sp_extend(void)
+{
+	hist_pickup(HIST_SPECIAL_EXTEND, hist_side(), br_reg(M68K_REG_A4) & 0xFFFFFF);
+	uint32_t d0 = br_reg(M68K_REG_D0);
+	br_set_reg(M68K_REG_D0, (d0 & 0xFFFF0000) | 0x34);
+	move_flags(0x34, 0x8000); 
+	br_burn_cycles(8 - 4); 
+	return 0x030218;
 }
 
 /* test 31 part B: B6 HITBOX SIZE - scale player hw/hh in collision. */
@@ -2974,8 +3021,8 @@ static void screen_input(const FePad *pad)
 
 /* GADGETS (test 21, user: "turn GADGETS off per panel"): OPTIONS' GADGETS row opens this page. Row 0 = the master switch
  * (host.gadgets, as OPTIONS had it), rows 1..14 = one per GAD_P_ panel in the gadget enum's order (host.gad_mask bit
- * k - 1), then ALL ON (A). A and LEFT / RIGHT change a row; the panels show nothing while the master is off. */
-enum { GP_MASTER, GP_PANELS, GP_ALL = GP_PANELS + GAD_P_N, GP_ROWS };
+ * k - 1). A and LEFT / RIGHT change a row; the panels show nothing while the master is off. */
+enum { GP_MASTER, GP_PANELS, GP_ROWS = GP_PANELS + GAD_P_N }; /* test 36 (user) */
 static const char *const gp_names[GAD_P_N] = { "CURRENT PLAYER", "CONTROLLER", "SHOT CHARGE", "STATUS", "WEAPON",
 	"MUSIC", "RANK BAR", "ITEM DROPS", "ITEM COUNT", "MEDAL", "BOSS INFO", "SECRET BOSSES", "STAGES", "CHASE!" };
 /* test 22 (user): the helps in ibara360's style: short noun phrases, no leading THE, 27 letters a line at most, 2 lines */
@@ -3000,11 +3047,8 @@ static void gadgets_build(void)
 		if ((!host.gadgets || !(host.gad_mask >> k & 1)) && cur != GP_PANELS + k)
 			r->value_c = FE_C_DIM;
 	}
-	m_row("ALL ON", NULL, cur == GP_ALL, 0, 0);
-	if (cur == GP_MASTER)
+	if (cur == GP_MASTER) /* test 36 (user) */
 		m_help(FE_C_CYAN, "GADGETS AROUND THE GAME\nPANELS KEEP THEIR SETTING");
-	else if (cur == GP_ALL)
-		m_help(FE_C_CYAN, "EVERY PANEL ON");
 	else
 		m_help(FE_C_CYAN, gp_helps[cur - GP_PANELS]);
 	if (host.gadgets && gadgets_off_why()[0])
@@ -3023,17 +3067,12 @@ static void gadgets_input(const FePad *pad)
 	}
 	if (ov_move(OV_GADGETS, d, GP_ROWS))
 		return;
-	if (cur == GP_ALL) {
-		if (!a)
-			return;
-		host.gad_mask = GAD_P_ALL;
-	} else if (!a && !lr) {
+	if (!a && !lr) /* test 36 (user) */
 		return;
-	} else if (cur == GP_MASTER) {
+	if (cur == GP_MASTER)
 		host.gadgets = !host.gadgets;
-	} else {
+	else
 		host.gad_mask ^= 1 << (cur - GP_PANELS);
-	}
 	host_dirty = 1;
 	LOG("fe: GADGETS %s, panels %04X", host.gadgets ? "on" : "off", (unsigned)host.gad_mask);
 }
@@ -4255,6 +4294,13 @@ static void title_display(FeOut *out)
 	j->title_gen = title_gen;
 }
 
+/* test 36 (user): ADVANCE SPECIAL: no game input until STAGE EDIT */
+static int special_guard(void)
+{
+	return run_special && !practice && in_credit() && br_rd8(IN_PLAY) != 0xFF &&
+		(br_rd8(SCENE) == 0x26 || br_rd8(SCENE) == 0x27 || br_rd8(SCENE) == SCENE_TITLE);
+}
+
 void fe_frame(const FePad *pad, FeOut *out)
 {
 	cur_out = out;
@@ -4436,6 +4482,11 @@ void fe_frame(const FePad *pad, FeOut *out)
 				/* test 32 (user): STAFF ROLL PROTECTED - keep START from the game */
 				if (!(end_protect && !host.staff_skip))
 					sys = BR_START1;
+			}
+			if (special_guard()) { /* test 36 (user): no game input until STAGE EDIT */
+				in = 0;
+				sys = 0;
+				swallow |= pad->held;
 			}
 		}
 		/* test 15: TEAM CUSTOM's SELECT TEAM confirmed by SHOT taps (the riders come after it, tr_custom_team) */
@@ -5262,14 +5313,19 @@ void fe_state_io(Stio *s, int settings)
 	STIO(s, music_played);
 	STIO(s, invuln);
 	/* test 13: red and rp_drop in not_kept's bits 1-2. test 21: the run's ADVANCE SPECIAL in bit 3: a state's length does not
-	 * change (snap_load wants it exact), and a state saved before reads 0 = off */
-	int kept_bits = not_kept | red << 1 | rp_drop << 2 | run_special << 3;
+	 * change (snap_load wants it exact), and a state saved before reads 0 = off. test 36 (user): the replay's SELECT
+	 * COURSE takes ADVANCE again (older replays too: from run_special + scene). course_wait in bits 4..11. */
+	int kept_bits = not_kept | red << 1 | rp_drop << 2 | run_special << 3 | (course_wait & 0xFF) << 4;
 	STIO(s, kept_bits);
 	if (s->load) {
 		not_kept = kept_bits & 1;
 		red = kept_bits >> 1 & 1;
 		rp_drop = kept_bits >> 2 & 1;
 		run_special = kept_bits >> 3 & 1;
+		/* test 36 (user): the replay's SELECT COURSE takes ADVANCE again (older replays too: from run_special + scene) */
+		course_wait = kept_bits >> 4 & 0xFF;
+		course_auto = run_special && !practice && br_rd8(IN_PLAY) != 0xFF &&
+		    (br_rd8(SCENE) == 0x26 || br_rd8(SCENE) == 0x27 || br_rd8(SCENE) == SCENE_TITLE);
 	}
 	/* test 21: INVULNERABLE is gone; a state saved with it on loads it off */
 	if (s->load)

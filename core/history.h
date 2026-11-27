@@ -3,14 +3,14 @@
  * and takes the record bytes (hist_get / hist_init) and saves them with plat.save / plat.load.
  *
  * Record (248 bytes, big-endian = the 360's PowerPC order; the PC harness writes the same bytes):
- *   u32 magic 'BRHS', u32 version (1), u32 mode (0 ARCADE, 1 CHASE!), u32 reserved (0),
+ *   u32 magic 'BRHS', u32 version (3), u32 mode (0 ARCADE, 1 CHASE!), u32 reserved (0),
  *   u64 runtime_frames, u64 playtime_frames, u64 total_score,
  *   u32 runs, clears, extends, shots, bombs, deaths, bosses, medals, medals_top, medals_top_lost,
  *   u32 p_small, p_big, b_small, b_big, options, oneups,
  *   u32 rider_chosen[18], rider_clears[18]
  *
- * Gates: runtime every hist_vblank; playtime while in_run; the detectors and the pickup / death / medal calls count
- * only while the last hist_vblank said in_run && eligible. Counters are added to the record of the mode the last
+ * Gates: runtime every hist_vblank; playtime while in_run; the detectors and the pickup / death / medal / shot calls
+ * count only while the last hist_vblank said in_run && eligible. Counters are added to the record of the mode the last
  * hist_vblank named. */
 #ifndef BR_HISTORY_H
 #define BR_HISTORY_H
@@ -23,7 +23,7 @@ enum {
 	HIST_BYTES = 248,                 /* the record's size on disk */
 	HIST_RIDERS = 18,                 /* rider ids 0..17 (fe.c tr_pilot_names) */
 	HIST_MAGIC = 0x42524853,          /* 'BRHS' */
-	HIST_VERSION = 2,                 /* v2: extends = every life gained, oneups slot = special extends */
+	HIST_VERSION = 3,                 /* v3: extends/oneups/shots rules fixed (v1/v2 load zeroed for those) */
 };
 
 /* pickup kinds for hist_pickup (the routine that counts each) */
@@ -34,7 +34,7 @@ enum {
 	HIST_BIG_B,     /* full bomb: 0x2FE0A */
 	HIST_OPTION,    /* option: 0x2FEC8 */
 	HIST_MEDAL,     /* medal: 0x2FFF8 (call BEFORE the routine writes MEDAL) */
-	HIST_SPECIAL_EXTEND, /* H3: special extend (non-score life gain) - counted by lives delta in hist_vblank */
+	HIST_SPECIAL_EXTEND, /* test 36 (user): special extend (non-score life gain) pickup */
 };
 #define HIST_1UP HIST_SPECIAL_EXTEND /* compat name */
 
@@ -83,6 +83,9 @@ void hist_ending_reached(void);
  * on: A6 = P1 0x204062, P2 0x2041D4). item = the item slot's address (A4 or A6 of the routine, 0x207DDA + n * 0x38):
  * each routine entry is one award (RESEARCH_B B1: the gauge rises match the hook hits 1:1; no dedupe). */
 void hist_pickup(int kind, int side, uint32_t item);
+
+/* test 36 (user): shots fired in a volley (n shot objects allocated). */
+void hist_shot(int side, unsigned n);
 
 /* a medal lost (the miss routine 0x38410 at entry, before CLR.B MEDAL): counts medals_top_lost when MEDAL was the top
  * step (0x24). item as in hist_pickup; side -1 = the shared routine (any side in play). */
