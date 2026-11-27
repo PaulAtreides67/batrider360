@@ -221,9 +221,10 @@ typedef struct {
 	int pilot[3], type[3], form, frags, opts;   /* test 15: the PLAYER page's */
 	int solo;                           /* test 16: TEAM SELECT PLAYER flies RIDER 1 alone (0 = CHOOSE, the screen) */
 	int medal;                          /* test 19: MEDAL, the starting medal value's step (tr_medals) */
+	int rank_lock;                      /* test 38 (user): RANK % locked by X (0 = natural after the start) */
 } Training;
 /* TRAINING's own: 3 lives, 1 bomb, full power, medals at 100; CUSTOM's riders the first team's, type A */
-#define TR_DEFAULT { 1, 0, 0, 3, 1, 4, TR_RANK_GAME, 0, { 0, 1, 2 }, { 0, 0, 0 }, 0, 0, TR_OPTS_FULL, 0, 0 }
+#define TR_DEFAULT { 1, 0, 0, 3, 1, 4, TR_RANK_GAME, 0, { 0, 1, 2 }, { 0, 0, 0 }, 0, 0, TR_OPTS_FULL, 0, 0, 0 }
 static Training tr = TR_DEFAULT;
 enum { SPL_WAIT, SPL_ON, SPL_DONE };
 static int prog_now;                    /* the program running = the MODE of the board */
@@ -2112,9 +2113,9 @@ enum { TR_PACKED = 1 << 30 };
 static int tr_pack(void)
 {
 	/* (test 15: TEAM SAME keeps test 14's bit 24, the other TEAM values bits 26-28; the PLAYER page's riders, formation,
-	 * fragments and options stay out: no save states in TRAINING since test 15) */
+	 * fragments and options stay out: no save states in TRAINING since test 15; test 38 (user): bit 29 = rank_lock) */
 	return TR_PACKED | tr.stage | tr.boss << 4 | tr.lives << 8 | tr.bombs << 12 | tr.shot << 16 | tr.speed << 20 |
-		(tr.team == TT_SAME) << 24 | tr_quit_title << 25 | (tr.team == TT_SAME ? 0 : tr.team) << 26;
+		(tr.team == TT_SAME) << 24 | tr_quit_title << 25 | (tr.team == TT_SAME ? 0 : tr.team) << 26 | tr.rank_lock << 29;
 }
 
 static void tr_unpack(int a, int rank)
@@ -2127,6 +2128,7 @@ static void tr_unpack(int a, int rank)
 	tr.speed = a >> 20 & 3;
 	tr.team = a >> 24 & 1 ? TT_SAME : (a >> 26 & 7) < TT_N ? a >> 26 & 7 : TT_CHOOSE;
 	tr_quit_title = a >> 25 & 1;
+	tr.rank_lock = a >> 29 & 1;          /* test 38 (user) */
 	tr.rank = rank;
 }
 
@@ -2206,7 +2208,7 @@ static void tr_build(void)
 	if (tr.rank == TR_RANK_GAME)
 		snprintf(v[TR_RANK], sizeof v[0], "DEFAULT");
 	else
-		snprintf(v[TR_RANK], sizeof v[0], "%d%%", tr.rank);
+		snprintf(v[TR_RANK], sizeof v[0], tr.rank_lock ? "%d%% LOCKED" : "%d%%", tr.rank); /* test 38 (user) */
 	snprintf(v[TR_SPEED], sizeof v[0], "%d%%", tr_speed_pct[tr.speed]);
 	if (host.mode == FE_ORIGINAL && gs_any())
 		snprintf(v[TR_DIPS], sizeof v[0], "CHANGED");
@@ -2221,13 +2223,13 @@ static void tr_build(void)
 	static const char *const helps[TR_ROWS] = { "PLAY WITH THESE SETTINGS\nNO SCORES OR REPLAYS", "",
 		"EDIT TEAM, RIDERS,\nLIVES, BOMBS, POWER", "CHANGE STAGE",
 		"SKIP TO A STAGE BOSS\nOFF = STAGE START", "STARTING MEDAL VALUE",
-		"DEFAULT = NATURAL RANK\n% = LOCKED (LB/RB 10%)",
+		"DEFAULT = NATURAL RANK\n% = START RANK, X = LOCK",
 		"CHANGE GAME SPEED\nMUSIC KEEPS ITS SPEED",
 		"DIFFICULTY, TIMER, LIVES\nAND BONUS LIFE" };
 	m_help(FE_C_CYAN, tr_cur == TR_START && starting ? "CHANGING THE MODE..." :
 		tr_cur == TR_DIPS && host.mode != FE_ORIGINAL ? "ORIGINAL GAME ONLY" :
 		tr_cur == TR_MODE ? mode_help(0) :
-		tr_cur == TR_RANK && host.mode == FE_CHASE ? "DEFAULT = NATURAL RANK INCREASE\n% = LOCKED AT 51-76% IN CHASE!" :
+		tr_cur == TR_RANK && host.mode == FE_CHASE ? "DEFAULT = NATURAL RANK\n% = START 51-76%, X = LOCK" :
 		helps[tr_cur]);
 	m_line(FE_C_GREEN, "UP/DOWN ROW, LEFT/RIGHT SET");
 	m_line(FE_C_GREEN, "%s", tr_cur == TR_DIPS || tr_cur == TR_PLAYER ? "A = OPEN, START = PLAY" : "START = PLAY");
@@ -2436,6 +2438,18 @@ static void tr_custom_team(void)
 	LOG("fe: TRAINING: CUSTOM team %04X %04X %04X", team[0], team[1], team[2]);
 }
 
+/* test 38 (user): write TRAINING's RANK % to the game's rank (and raise its cap); locked = every frame, else once at start */
+static void tr_rank_write(void)
+{
+	const uint32_t r = 0xFF0000u / 100 * (uint32_t)(100 - tr.rank);
+	br_wr16(RANK_NOW, (uint16_t)(r >> 16));
+	br_wr16(RANK_NOW + 2, (uint16_t)r);
+	if (rd32(RANK_CAP) < r) {
+		br_wr16(RANK_CAP, (uint16_t)(r >> 16));
+		br_wr16(RANK_CAP + 2, (uint16_t)r);
+	}
+}
+
 static void inf_lives(void);
 static void tr_frame(void)
 {
@@ -2462,6 +2476,8 @@ static void tr_frame(void)
 		if (!tr_started) {
 			tr_started = 1;
 			br_wr8(MEDAL, (uint8_t)(2 * tr.medal));   /* test 19: MEDAL (the run's own from here) */
+			if (tr.rank != TR_RANK_GAME && !tr.rank_lock)
+				tr_rank_write();            /* test 38 (user): unlocked % = start rank, then natural */
 			tr_lives();
 		}
 	}
@@ -2477,15 +2493,8 @@ static void tr_frame(void)
 		inf_bombs();
 	if (ch_infl && (f & 0x80))
 		inf_lives();                    /* test 31 (user): CHEATS apply in TRAINING runs too */
-	if (tr.rank != TR_RANK_GAME && (f & 0x80)) {
-		const uint32_t r = 0xFF0000u / 100 * (uint32_t)(100 - tr.rank);
-		br_wr16(RANK_NOW, (uint16_t)(r >> 16));
-		br_wr16(RANK_NOW + 2, (uint16_t)r);
-		if (rd32(RANK_CAP) < r) {
-			br_wr16(RANK_CAP, (uint16_t)(r >> 16));
-			br_wr16(RANK_CAP + 2, (uint16_t)r);
-		}
-	}
+	if (tr.rank != TR_RANK_GAME && tr.rank_lock && (f & 0x80))
+		tr_rank_write();                    /* test 38 (user): locked % = held every frame */
 	/* (the stage byte is 0 until the stage begins, then 1: the first stage seen is the one played) */
 	const int st = br_rd8(STAGE_NO) & 0x7F;
 	if (tr_stage0 <= 0)
@@ -2610,10 +2619,10 @@ static void tr_start(void)
 	phase = 2;
 	start_pulse();
 	LOG("fe: TRAINING %d %s (%s; team %s%s, riders %d%c %d%c %d%c, form %d, lives %d, bombs %d, frags %d, shot %d, "
-		"opts %d, rank %d, speed %d%%, hitbox %d)", prac_target, prac_name(prac_target),
+		"opts %d, rank %d%s, speed %d%%, hitbox %d)", prac_target, prac_name(prac_target),
 		mode_word(prog_now), tr_team_names[tr_team_eff()], tr_solo() ? " (RIDER 1 ALONE)" : "", tr.pilot[0], 'A' + tr.type[0], tr.pilot[1], 'A' + tr.type[1],
 		tr.pilot[2], 'A' + tr.type[2], tr.form, tr.lives, tr.bombs, tr.frags, tr.shot, tr.opts, tr.rank,
-		tr_speed_pct[tr.speed], host.hitbox);
+		(tr.rank != TR_RANK_GAME && tr.rank_lock) ? " locked" : "", tr_speed_pct[tr.speed], host.hitbox);
 }
 
 /* a value row's step d (+1 RIGHT / A, -1 LEFT; RANK +-10 for LB / RB) */
@@ -2675,6 +2684,11 @@ static void tr_input(int up, int down, int left, int right, uint16_t press)
 	if (tr_cur == TR_PLAYER) {
 		if (a)
 			ovl_open(OV_PLAYER);
+		return;
+	}
+	if (tr_cur == TR_RANK && (press & FE_X)) {   /* test 38 (user): lock a % rank in place */
+		if (tr.rank != TR_RANK_GAME)
+			tr.rank_lock = !tr.rank_lock;
 		return;
 	}
 	if (tr_cur == TR_RANK && (press & (FE_LB | FE_RB)))
@@ -4982,9 +4996,10 @@ static void hm_draw5(uint32_t *tex, const FeVideoJob *job)
 	const int w = job->hm_w ? job->hm_w : 228, cols = (w - 16) / 6;
 	char hl[2][FE_HM_CHARS];
 	const int nh = help_lines(job->hm_help, cols, hl, NULL);
+	const int nh_r = !job->hm_plain && nh < 2 ? 2 : nh; /* test 38 (user): reserve 2 help lines, no jerk */
 	const int rows_y = job->hm_title[0] ? 20 : 6;
 	const int help_y = rows_y + 10 * job->hm_n + (job->hm_n ? 4 : 0);
-	const int lines_y = help_y + 10 * nh + (nh ? 4 : 0);
+	const int lines_y = help_y + 10 * nh_r + (nh_r ? 4 : 0);
 	int h = lines_y + 10 * job->hm_nl + 3;
 	if (job->pic && h < rows_y + FE_THUMB_W + 8)
 		h = rows_y + FE_THUMB_W + 8;
@@ -5086,8 +5101,9 @@ typedef struct {
 enum { WIN_MIN = 6 };                   /* the arrows' window at 1.5x needs at least this many letters */
 
 /* the page's layout at size sc (help lines at sc, or at 1x when they do not fit so); returns 1 = the box fits on the
- * screen with nh_min help lines at least and the arrows' window is WIN_MIN letters or more */
-static int hm_fit(const FeVideoJob *job, int sc, int x0, int right, HmFit *f, int nh_min)
+ * screen with nh_min help lines at least and the arrows' window is WIN_MIN letters or more. test 38 (user): reserve=1
+ * gives non-plain pages a 2-help-line height whatever the current row's help is, so the box does not jerk */
+static int hm_fit(const FeVideoJob *job, int sc, int x0, int right, HmFit *f, int nh_min, int reserve)
 {
 	const int plain = job->hm_plain;
 	f->sc = sc;
@@ -5109,7 +5125,7 @@ static int hm_fit(const FeVideoJob *job, int sc, int x0, int right, HmFit *f, in
 	const int rows_y = plain ? (job->hm_title[0] ? 26 : 0) : MD_BODY_Y + 8;
 	int h = 0;
 	for (int pass = 0; pass < 2; pass++) {   /* the box as drawn (f->nh), then with nh_min help lines for the test */
-		const int nh = pass && nh_min > f->nh ? nh_min : f->nh;
+		const int nh = pass ? (nh_min > f->nh ? nh_min : f->nh) : (reserve && f->nh < 2 ? 2 : f->nh);
 		const int help_y = rows_y + f->rp * job->hm_n + (job->hm_n && nh ? 6 : 0);
 		const int lines_y = help_y + f->lp * nh + (nh && job->hm_nl ? 6 : 0);
 		h = lines_y + f->lp * job->hm_nl + (plain ? 0 : MD_BODY_END + 4);
@@ -5142,25 +5158,26 @@ static void hm_draw(uint32_t *tex, const FeVideoJob *job, const uint8_t *glyphs)
 	static char page_title[FE_HM_CHARS];
 	static int page_n = -1, page_sc;
 	if (plain) {
-		hm_fit(job, 4, x0, right, &f, 0);
+		hm_fit(job, 4, x0, right, &f, 0, 0);
 	} else {
 		/* a new page: 1.5x when its shape fits so with two help lines; the same page keeps its size (1x for a frame
-		 * only if the box as drawn would leave the screen) */
+		 * only if the box as drawn would leave the screen). test 38 (user): reserve 2 help lines so the box never jerks */
 		if (job->hm_n != page_n || strcmp(job->hm_title, page_title)) {
 			page_n = job->hm_n;
 			snprintf(page_title, sizeof page_title, "%s", job->hm_title);
-			page_sc = hm_fit(job, 3, x0, right, &f, 2) ? 3 : 2;
+			page_sc = hm_fit(job, 3, x0, right, &f, 2, 1) ? 3 : 2;
 			LOG("menu: \"%s\" at %s (rows %d, box %d high from %d, arrows' window %d)", job->hm_title,
 				page_sc == 3 ? "1.5x" : "1x", job->hm_n, f.h, job->hm_top, f.win);
 		}
-		if (page_sc == 2 || !hm_fit(job, 3, x0, right, &f, 0))
-			hm_fit(job, 2, x0, right, &f, 0);
+		if (page_sc == 2 || !hm_fit(job, 3, x0, right, &f, 0, 1))
+			hm_fit(job, 2, x0, right, &f, 0, 1);
 	}
 	const int sc = f.sc, cw = f.cw, rp = f.rp, lp = f.lp, nh = f.nh, h = f.h;
+	const int nh_r = !plain && nh < 2 ? 2 : nh; /* test 38 (user): reserved help lines keep the box/lines still */
 	const int row_right = job->pic ? px - 6 : right;
 	const int rows_y = plain ? (job->hm_title[0] ? 26 : 0) : MD_BODY_Y + 8;
-	const int help_y = rows_y + rp * job->hm_n + (job->hm_n && nh ? 6 : 0);
-	const int lines_y = help_y + lp * nh + (nh && job->hm_nl ? 6 : 0);
+	const int help_y = rows_y + rp * job->hm_n + (job->hm_n && nh_r ? 6 : 0);
+	const int lines_y = help_y + lp * nh_r + (nh_r && job->hm_nl ? 6 : 0);
 	const int by = job->hm_top ? 2 * job->hm_top : (MD_H - h) / 2;
 	if (!plain) {
 		md_panel(bx, by, w, h);
