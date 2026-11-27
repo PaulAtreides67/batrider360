@@ -20,7 +20,7 @@
 enum {
 	P1 = 0x204062, P2 = 0x2041D4,      /* player structs, 0x172 bytes */
 	PL_PILOT = 0x12, PL_TEAM = 0x1A, PL_FORM = 0x22, PL_SCORE = 0xF4, PL_EXTEND = 0xF8, PL_OPTLV = 0x104, PL_RATE = 0x10C,
-	PL_SHOTLV = 0x110, PL_SHOTP = 0x111, PL_BOMBS = 0x112, PL_BGAUGE = 0x113, PL_BAMOUNT = 0x114, /* test 36 (user): bomb amount stored at launch */ PL_CHARGE = 0x117, PL_OPTS = 0x118,
+	PL_SHOTLV = 0x110, PL_SHOTP = 0x111, PL_BOMBS = 0x112, PL_BGAUGE = 0x113, PL_BAMOUNT = 0x114, /* test 36 (user): bomb amount stored at launch */ PL_INVT = 0x115, /* test 39 (user): invincibility frames left, -1 a game frame (harness, test 39 B) */ PL_CHARGE = 0x117, PL_OPTS = 0x118,
 	IN_P1 = 0x203456, IN_P2 = 0x203457, IN_SYS = 0x203459,
 	CLOCK_1024 = 0x2034DA,             /* test 34 (user): +1024 per frame */
 	NEXT_DROP = 0x20E457, MEDAL = 0x20E459, DROP_P = 0x20E45A, DROP_B = 0x20E45B, DROP_M = 0x20E45C,
@@ -248,6 +248,10 @@ static struct {
 	int on[2], n[2], rider[2], total[2], last[18];
 	uint8_t frame_last[2];
 } BH;
+/* test 39 (user): invincibility per player: the timer at PL_INVT, its last reload (a rise) = the last length */
+static struct {
+	int prev[2], last[2];
+} INV = { { 0, 0 }, { -1, -1 } };
 /* test 34 (user): SPECIAL latches [pl][0=power,1=option], 0/1/-1 unknown */
 static int sp_latch[2][2];
 
@@ -492,6 +496,18 @@ void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode)
 				p->bomb_left = 0;
 				p->bomb_last = r >= 0 && r < 18 ? BH.last[r] : 0; /* test 36 (user) */
 			}
+		}
+		/* test 39 (user): the invincibility timer: counts down a game frame; a rise is a new reload = the last length */
+		{
+			/* 0xFF = dead (the hit sets it until the respawn): not a length, it reads 0 and is no reload; the respawn's
+			 * FF -> F0 then records 240 */
+			const int raw = rd8(base + PL_INVT);
+			const int v = raw == 0xFF ? 0 : raw;
+			if (v > INV.prev[pl])
+				INV.last[pl] = v;
+			INV.prev[pl] = v;
+			p->inv_left = v;
+			p->inv_last = INV.last[pl];
 		}
 	}
 	for (int i = 0; i < 2; i++)

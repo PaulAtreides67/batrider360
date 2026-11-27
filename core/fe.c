@@ -2656,7 +2656,7 @@ static void tr_step(int row, int d)
 			tr.rank = tr.rank + d < 0 ? 0 : tr.rank + d > 100 ? 100 : tr.rank + d;
 		tr_clamp();
 		break;
-	case TR_SPEED: tr.speed = (tr.speed + TR_SPEEDS + d) % TR_SPEEDS; break;
+	case TR_SPEED: tr.speed = (tr.speed + TR_SPEEDS - d) % TR_SPEEDS; break; /* test 39 (user): invert LEFT/RIGHT */
 	}
 }
 
@@ -2751,8 +2751,11 @@ static void options_build(void)
 	}
 	m_help(FE_C_CYAN, help);
 	/* test 27 review: why GADGETS don't show now (was GENERAL SCREEN's line) */
+	/* test 39 (user): always reserve the line to keep box steady */
 	if (id[*cur] == O_GADGETS && host.gadgets && gadgets_off_why()[0])
 		m_line(FE_C_DIM, "%s", gadgets_off_why());
+	else
+		m_line(FE_C_DIM, "");
 	m_line(FE_C_GREEN, "A = CONFIRM");
 	m_back();
 }
@@ -3169,13 +3172,15 @@ static void controls_build(void)
 	else if (cur == CT_AUTOFIRE)
 		snprintf(h, sizeof h, "SHOT DOWN %d, UP %d FRAMES", p / 2, p - p / 2);
 	else if (cur == CT_DEFAULTS)
-		snprintf(h, sizeof h, "A = RESTORE DEFAULT");
+		snprintf(h, sizeof h, "PUTS BACK THE DEFAULT\nCONTROLS");
 	else if (ctl.key[cur] == ACT_AUTO)
 		snprintf(h, sizeof h, "AUTO SHOT = SHOT AT %d HZ", ctl.af_hz);
 	else
-		snprintf(h, sizeof h, "LEFT/RIGHT CHANGE");
+		snprintf(h, sizeof h, "WHAT THIS BUTTON DOES");
 	m_help(FE_C_CYAN, h);
-	if (cur == CT_DEADZONE)
+	if (cur == CT_DEFAULTS)
+		m_line(FE_C_GREEN, "A = RESTORE DEFAULTS");
+	else
 		m_line(FE_C_GREEN, "LEFT/RIGHT CHANGE");
 	/* test 22 (user): the grey "BACK = PAUSE, START = THE GAME'S" line is gone */
 	m_back();

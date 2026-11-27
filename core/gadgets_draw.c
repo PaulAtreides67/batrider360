@@ -667,8 +667,8 @@ void gadgets_draw(uint32_t *canvas, int screen, int chase, const GadgetState *g,
 		}
 
 	/* STATUS (test 21): the course (0x20E6A6: 0 TRAINING, 2 NORMAL, 4 ADVANCE, 6 SPECIAL; the front end's PRACTICE runs
-	 * stage-edit numbers (idx + 4) * 2 = 8 and up), enemies, bullets, the next extend, the secret extends. Co-op: both
-	 * sets show the game's values, their own Extend */
+	 * stage-edit numbers (idx + 4) * 2 = 8 and up), bullets, the next extend, the secret extends, the invincibility
+	 * (test 39: the bottom row). Co-op: both sets show the game's values, their own Extend and Invincible */
 	if (ON(GAD_P_STATUS))
 		for (set = 0; set < nset; set++) {
 			if (!SHAS(STATUS_0))
@@ -676,8 +676,7 @@ void gadgets_draw(uint32_t *canvas, int screen, int chase, const GadgetState *g,
 			static const char *const course[4] = { "TRAINING", "NORMAL", "ADVANCE", "SPECIAL" };
 			const char *cs = !live ? "-" : g->course >= 8 ? "PRACTICE" : course[(g->course >> 1) & 3];
 			text_in(c, SR(STATUS_0), 1, 1, live && g->course >= 8 ? T_CYAN : T_WHITE, cs);
-			text_in(c, SR(STATUS_1), 1, 1, T_WHITE, num(b, (uint32_t)g->enemies));
-			text_in(c, SR(STATUS_2), 1, 1, T_WHITE, num(b, (uint32_t)g->bullets));
+			text_in(c, SR(STATUS_1), 1, 1, T_WHITE, num(b, (uint32_t)g->bullets));
 			/* Extend: CHASE!'s own next extend in a CHASE! credit, else the player's (player +0xF8); 0xFFFFFFFF = none
 			 * left */
 			{
@@ -688,14 +687,26 @@ void gadgets_draw(uint32_t *canvas, int screen, int chase, const GadgetState *g,
 					strcpy(b, "NONE");
 				else
 					num(b, ex);
-				text_in(c, SR(STATUS_3), 1, 1, T_WHITE, b);
+				text_in(c, SR(STATUS_2), 1, 1, T_WHITE, b);
 			}
 			{
-				const int16_t *r = SR(STATUS_4);
+				const int16_t *r = SR(STATUS_3);
 				if (live)
 					sp_extend(c, r, (int)g->drops[GAD_1UP], (int)g->drops[GAD_BIG_BOMB]);
 				else
 					text(c, r[0] + r[2] - 2 - tadv(1), r[1] + r[3] - 9, 1, T_WHITE, "-");     /* test 22: the value's line */
+			}
+			{
+				/* test 39 (user): Invincible, the bottom row: the frames left while invincible (amber); else the last
+				 * invincibility length (grey); "-" when not live or never. Co-op: each set its own player */
+				const GadgetPlayer *ip = coop ? &g->p[set] : (g->p[g->current].active ? &g->p[g->current] : &g->p[0]);
+				const int16_t *r = SR(STATUS_4);
+				if (!live || !ip->active || (ip->inv_last < 0 && ip->inv_left <= 0))
+					text_in(c, r, 1, 1, T_WHITE, "-");
+				else if (ip->inv_left > 0)
+					text_in(c, r, 1, 1, T_AMBER, strcat(num(b, (uint32_t)ip->inv_left), "F"));
+				else
+					text_in(c, r, 1, 1, T_GREY, strcat(num(b, (uint32_t)ip->inv_last), "F"));
 			}
 		}
 

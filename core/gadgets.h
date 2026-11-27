@@ -44,6 +44,8 @@ typedef struct {
 	int bomb_on;                       /* test 21: a bomb runs: bit 4 of the first flags byte (P1 0x204062), see gadgets.c */
 	int bomb_left;                     /* test 34 (user): frames left on the running bomb */
 	int bomb_last;                     /* test 34 (user): the running bomb's total while on, else the rider's last finished bomb */
+	int inv_left;                      /* test 39 (user): invincibility frames left, P1 0x204177 (player +0x115), -1 a game frame; 0 = none */
+	int inv_last;                      /* test 39 (user): the last invincibility length (the value it was last reloaded to), -1 = never */
 	int sp_power, sp_option;           /* test 34 (user): SPECIAL ticks, cleared at death */
 	int formation;                     /* the options' formation (test 6), only the Battle Garegga guests (riders 9-12)
 	                                      have one: player +0x22 = 0 V (also the default and after a respawn), 2 BACK,

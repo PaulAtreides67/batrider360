@@ -507,7 +507,8 @@ def charge_panel(sc, s, x, y):
 # test 21: STATUS = Course, Enemies, Bullets, Extend, Sp.Extend (the 1UP / BOMB secret extends); WEAPON gets Bomb
 # test 22: the label is Sp.Extend, on the row's top line; its value "1UP0/3 B0/3" (88 px) is right-aligned on the bottom line
 # (label + value on one line = 160 px, wider than the row in every layout: 147 px 16:9, 117 px TATE)
-LIST_ROWS = {'STATUS': ['Course', 'Enemies', 'Bullets', 'Extend', 'Sp.Extend'],
+# test 39 (user): Enemies out; Invincible at the bottom (its value: the frames left, amber while invincible)
+LIST_ROWS = {'STATUS': ['Course', 'Bullets', 'Extend', 'Sp.Extend', 'Invincible'],
              'WEAPON': ['Shot', 'Options', 'Formation', 'Bombs', 'Bomb', 'Sp.Power', 'Sp.Option']}
 LIST_TINT = {'STATUS': ('Status', 'yellow'), 'WEAPON': ('Weapon', 'green')}
 ROW_TINT = {'Sp.Power': 'red', 'Sp.Option': 'red', 'Bomb': 'amber'}
@@ -1091,17 +1092,17 @@ def pv_values(cv, d, sc, GL):
                 pv_paste(cv, img('minus.png'), r)
         elif b == 'STATUS_0':
             pv_in(d, GL, r, 1, 1, 'white', 'NORMAL')
-        elif b == 'STATUS_1':
-            pv_in(d, GL, r, 1, 1, 'white', '12')
-        elif b == 'STATUS_2':
+        elif b == 'STATUS_1':                       # test 39: Bullets
             pv_in(d, GL, r, 1, 1, 'white', '87')
-        elif b == 'STATUS_3':
+        elif b == 'STATUS_2':                       # test 39: Extend
             pv_in(d, GL, r, 1, 1, 'white', '412300')
-        elif b == 'STATUS_4':                       # the Sp.Extend value on the bottom line (gadgets_draw sp_extend)
+        elif b == 'STATUS_3':                       # test 39: Sp.Extend (was slot 4): the value on the bottom line (gadgets_draw sp_extend)
             y = y0 + h - 9
             kx = x0 + w - 2 - 8 * 4
             pv_text(d, GL, kx, y, 1, 'white', 'B3/3')
             pv_text(d, GL, kx - 8 - 8 * 6, y, 1, 'white', '1UP1/3')
+        elif b == 'STATUS_4':                       # test 39: Invincible, frames left (sample: amber while invincible)
+            pv_in(d, GL, r, 1, 1, 'amber', '120F')
         elif b == 'WEAPON_0':
             pv_in(d, GL, r, 1, 1, 'white', 'LV 3')
         elif b == 'WEAPON_1':
