@@ -38,10 +38,13 @@
 	<div class="h"><span>オリジナルゲーム</span><span class="pg" data-to="original"></span></div>
 	<div class="s"><span>トレーニング</span><span class="pg" data-to="training"></span></div>
 	<div class="s"><span>オプション</span><span class="pg" data-to="options"></span></div>
+	<div class="s"><span>チート</span><span class="pg" data-to="cheats"></span></div>
 	<div class="s"><span>ポーズとプレイの終わり</span><span class="pg" data-to="pause"></span></div>
 	<div class="s"><span>有効なスコアと無効なスコア</span><span class="pg" data-to="valid"></span></div>
 	<div class="h"><span>ステートセーブ</span><span class="pg" data-to="states"></span></div>
 	<div class="s"><span>リプレイ</span><span class="pg" data-to="replays"></span></div>
+	<div class="s"><span>BATTLE HISTORY（戦歴）</span><span class="pg" data-to="history"></span></div>
+	<div class="s"><span>ウェブサイト</span><span class="pg" data-to="website"></span></div>
 	<div class="s"><span>画面で見る説明書</span><span class="pg" data-to="manualpage"></span></div>
 	<div class="h"><span>ガジェット</span><span class="pg" data-to="gadgets"></span></div>
 	<div class="s"><span>セーブされるファイル</span><span class="pg" data-to="keeps"></span></div>
@@ -55,7 +58,7 @@
 <div class="kicker">A.D. 2014 — N.Y. Manhattan</div>
 <h1 id="start">はじめに</h1>
 <p class="lead">3つのファイルを本体にコピーし、ゲームを起動して、START を押しましょう。</p>
-<p>ARMED POLICE BATRIDER（アームドポリス バトライダー）は、RAIZING（ライジング）が 1998 年に発売したアーケード用シューティングゲームです。<b style="color:var(--navy)">CHASE!</b> は、COIN-OP GAME STUDIO が作った、このゲームの新しいモードです。つなげて伸ばすチェーン、自機に飛んでくる勲章、そして難しくなりすぎないランクが加わります。この Xbox 360版（<b>バージョン 0.28</b>）には、CHASE! とオリジナルのアーケードゲームの両方が入っています。さらに、トレーニングモード、ステートセーブ、リプレイ、そしてゲーム画面の横に並ぶ情報パネル（「ガジェット」）があります。</p>
+<p>ARMED POLICE BATRIDER（アームドポリス バトライダー）は、RAIZING（ライジング）が 1998 年に発売したアーケード用シューティングゲームです。<b style="color:var(--navy)">CHASE!</b> は、COIN-OP GAME STUDIO が作った、このゲームの新しいモードです。つなげて伸ばすチェーン、自機に飛んでくる勲章、そして難しくなりすぎないランクが加わります。この Xbox 360版（<b>バージョン 0.37</b>）には、CHASE! とオリジナルのアーケードゲームの両方が入っています。さらに、トレーニングモード、ステートセーブ、リプレイ、BATTLE HISTORY の記録、ウェブサイトの閲覧、そしてゲーム画面の横に並ぶ情報パネル（「ガジェット」）があります。</p>
 
 <h2>用意するもの</h2>
 <ul>
@@ -63,10 +66,10 @@
 	<li><b>MAME 用 ROM セット batrider.zip</b>（日本版 batriderj を含むマージ形式）。ご自身で用意してください。CHASE! は、ゲームを起動するたびにこのファイルから作られます。</li>
 	<li>コントローラ1台。このゲームは1人用で、最初に接続されているコントローラを使います。</li>
 </ul>
-<p><span class="file">batrider360.xex</span>、<span class="file">batrider360_manual.bin</span>、<span class="file">batrider.zip</span> を、本体のハードディスクか USB ドライブの同じフォルダにコピーします。それから、ダッシュボードで <span class="file">batrider360.xex</span> を起動します。</p>
+<p><span class="file">batrider360.xex</span>、<span class="file">batrider360_manual.bin</span>、<span class="file">batrider.zip</span> を、本体のハードディスクか USB ドライブの同じフォルダにコピーします。それから、ダッシュボードで <span class="file">batrider360.xex</span> を起動します。WEBSITE を使うには、もう1つのファイル <span class="file">batrider360_web.bin</span> も同じフォルダに入れます。ないと、タイトルメニューの WEBSITE は灰色になります。</p>
 
 <h2>ゲームを起動する</h2>
-<p>最初に、ROM セットを読み込む間 <b>NOW LOADING</b> と表示されます。初めて起動したときは、メニューの効果音も作り、<span class="file">batrider360_menusnd.bin</span> としてセーブします。そのあと、アーケードゲームの WARNING 画面、COIN-OP GAME STUDIO のロゴ、ゲームのオープニングと続きます。<span class="b st">START</span> を押すと、いつでもすぐにタイトル画面へ進めます。画面が暗い赤のままのときは、ROM セットが見つかっていません（<span class="pg" data-to="trouble"></span>ページ）。</p>
+<p>最初に、ROM セットを読み込む間 <b>NOW LOADING</b> と表示されます。初めて起動したときは、メニューの効果音も作り、<span class="file">batrider360_menusnd.bin</span> としてセーブします。そのあと、アーケードゲームの WARNING 画面、COIN-OP GAME STUDIO のロゴ、ゲームのオープニングと続きます。オープニングの画面では <span class="b st">START</span> を押すと、タイトル画面へ飛ばせます（ゲームの起動中は START を押しても何も起きません）。画面が暗い赤のままのときは、ROM セットが見つかっていません（<span class="pg" data-to="trouble"></span>ページ）。</p>
 
 <h2 id="screen">縦画面のゲームと、テレビの向き</h2>
 <p>BATRIDER は縦画面のゲームです。元のアーケード筐体と同じく、画面は横幅より縦のほうが長くなっています。OPTIONS &gt; GENERAL SCREEN の <b>ROTATION</b>（<span class="pg" data-to="genscreen"></span>ページ）で、テレビをどう置いているかをゲームに知らせます。</p>
@@ -74,11 +77,12 @@
 	<thead><tr><th style="width:15%">ROTATION</th><th style="width:35%">テレビの置きかた</th><th>表示</th></tr></thead>
 	<tbody>
 	<tr><td class="k">OFF</td><td>ふつう（横長）の向き</td><td>ゲームが画面の中央に表示され、左右に<b>ガジェット</b>（<span class="pg" data-to="gadgets"></span>ページ）が並びます。これが初期設定です。</td></tr>
-	<tr><td class="k">LEFT</td><td>縦置き。テレビの上端が<b>左</b>にくる</td><td>ゲームが画面いっぱいに表示され、上下の帯にガジェットが並びます。</td></tr>
-	<tr><td class="k">RIGHT</td><td>縦置き。テレビの上端が<b>右</b>にくる</td><td>LEFT と同じで、向きが逆になります。</td></tr>
+	<tr><td class="k">LEFT</td><td>縦置き。LEFT と RIGHT は、テレビを横倒しにする2つの向きです。画面が正しく見えるほうを選びます</td><td>ゲームが画面いっぱいに表示され、上下の帯にガジェットが並びます。</td></tr>
+	<tr><td class="k">RIGHT</td><td>縦置き。LEFT と逆の向きです</td><td>LEFT と同じで、向きが逆になります。</td></tr>
 	<tr><td class="k">UPSIDE DOWN</td><td>ふつう（横長）の向きで、上下が逆</td><td>画面全体を半回転させて表示します。天地を逆にして取り付けたテレビ用です。</td></tr>
 	</tbody>
 </table>
+<p>0.37 より前のバージョンでは、LEFT と RIGHT の表示が入れ替わっていました。古いバージョンで RIGHT にしたときに画面が正しく見えた場合は、このバージョンでは LEFT を選んでください（逆の場合も同じです）。</p>
 <div class="caution"><span class="lbl">注意</span><p>すべてのテレビが、縦置きできるように作られているわけではありません。縦置きに対応したテレビやスタンドだけを回してください。通気口は絶対にふさがないでください。また、電源を入れたまま回さないでください。</p></div>
 
 <h1 id="controls" class="newpage first">操作方法</h1>
@@ -102,13 +106,15 @@
 <section class="s-gs newpage">
 <h1 id="starting" class="first">タイトルメニューと PLAY</h1>
 <figure class="fl w40"><img class="shot" src="art/title.png" alt=""><figcaption>タイトルメニュー。</figcaption></figure>
-<p>タイトル画面には、ロゴの下にサブタイトル <b>B VERSION</b> が出て、6つの項目のメニューがあります。上下で項目を選び、<span class="b a">A</span> で開きます。メニューの下の行に、選んでいる項目の説明が出ます。</p>
+<p>タイトル画面には、ロゴの下にサブタイトル <b>B VERSION</b> が出て、8つの項目のメニューがあります。上下で項目を選び、<span class="b a">A</span> で開きます。メニューの下の行に、選んでいる項目の説明が出ます。</p>
 <table class="plain">
 	<tbody>
 	<tr><td style="width:40%">PLAY</td><td>プレイを始めます（下記参照）。</td></tr>
 	<tr><td>TRAINING</td><td>ステージやボスを、好きな設定で練習します（<span class="pg" data-to="training"></span>ページ）。</td></tr>
 	<tr><td>LOAD STATE</td><td>ステートセーブから続けます（<span class="pg" data-to="states"></span>ページ）。</td></tr>
 	<tr><td>REPLAY DATA</td><td>セーブしたリプレイを見ます（<span class="pg" data-to="replays"></span>ページ）。</td></tr>
+	<tr><td>BATTLE HISTORY</td><td>ゲームごとの合計です。ラン数、クリア、勲章、機体などを見られます（<span class="pg" data-to="history"></span>ページ）。</td></tr>
+	<tr><td>WEBSITE</td><td>公式の Batrider サイトを、日本語と英語で見られます。アートのギャラリーもあります（<span class="pg" data-to="website"></span>ページ）。</td></tr>
 	<tr><td>OPTIONS</td><td>画面、ガジェット、操作、サウンドなどの設定です（<span class="pg" data-to="options"></span>ページ）。</td></tr>
 	<tr><td>EXIT</td><td>ダッシュボードに戻ります。設定とスコアはすでにセーブされているので、何も失われません。</td></tr>
 	</tbody>
@@ -187,7 +193,7 @@
 	<thead><tr><th style="width:20%">操作</th><th style="width:12%">初期設定</th><th></th></tr></thead>
 	<tbody>
 	<tr><td class="k">SHOT</td><td><span class="b a">A</span></td><td>押し続けて発射します。撃っていない間は、ショットがチャージされます。</td></tr>
-	<tr><td class="k">AUTO SHOT</td><td>RT</td><td>押している間、CONTROLS の AUTOFIRE で決めた速さで自動で撃ちます。</td></tr>
+	<tr><td class="k">AUTO SHOT</td><td>RT</td><td>押している間、CONTROLS の SHOT FREQUENCY で決めた速さで自動で撃ちます。</td></tr>
 	<tr><td class="k">BOMB</td><td><span class="b bb">B</span></td><td>ボムを1つ使います。ボムのストックは、画面の下に表示されます。</td></tr>
 	<tr><td class="k">SPECIAL</td><td><span class="b x">X</span></td><td>バトルガレッガのゲスト機体4機だけ：オプションのフォーメーションを切り替えます（STANDARD、BACK、FRONT、CIRCLE、CONTROL）。CHASE! では、チェイスブレイクも発動します。</td></tr>
 	</tbody>
@@ -267,7 +273,7 @@
 <h2 id="hitbox" class="newpage" style="margin-top:6mm">当たり判定</h2>
 <figure class="fr w40"><img class="shot" src="art/hitbox.png" alt=""></figure>
 <p>赤い輪の中の白い点が、自機の<b>当たり判定</b>です。自機のなかで、弾に当たるのはこの部分だけです。それ以外の部分は、弾が重なってもかまいません。当たり判定は自機と同じ層に描かれるため、自機の上に描かれるものがあると、当たり判定も一緒に隠れます。</p>
-<p><b>HITBOX</b> の設定（TRAINING のページと、OPTIONS &gt; DEBUG MENU にあります）で、両方のゲームでの表示を選べます。<b>OFF</b>、<b>PLAYER</b>（自機の当たり判定。初期設定）、<b>ALL</b> の3つです。</p>
+<p><b>HITBOXES</b>（タイトルメニューの OPTIONS &gt; CHEATS にあります。<span class="pg" data-to="cheats"></span>ページ）で、TRAINING のプレイ中に当たり判定を表示できます。両方のゲームで使えます。<b>OFF</b>（初期設定）、<b>PLAYER</b>（自機の当たり判定）、<b>ALL</b> の3つです。チートなので、ONにするとスコアは無効になります。</p>
 <div class="clear"></div>
 <figure class="fl w40"><img class="shot" src="art/hitbox_all.png" alt=""><figcaption>HITBOX ALL。</figcaption></figure>
 <p><b>ALL</b> にすると、ゲームが判定に使っている枠もすべて表示されます。</p>
@@ -406,7 +412,7 @@
 <h1 id="training" style="margin-top:6mm">トレーニング</h1>
 <figure class="fr w48"><img class="shot" src="art/training.png" alt=""><figcaption>TRAINING のページ：HIGH WAY のボス ENVY、勲章の得点は 700 から、ランクは 61% に固定。</figcaption></figure>
 <p>TRAINING では、どちらのゲームのどのステージやボスでも練習できます。チーム、残機、ボム、パワー、勲章の得点、ランクは自由に選べます。上下で項目を選び、左右（または <span class="b a">A</span>）で値を変えます。どの項目でも <span class="b st">START</span> を押すと始まります。<span class="b bb">B</span> / <span class="b bk">BACK</span> でタイトルメニューに戻ります。</p>
-<p>TRAINING の設定は、ゲームを終了するまで残ります。HITBOX、MODE、DIP スイッチは、ほかの場所と共通の設定です。</p>
+<p>TRAINING の設定は、ゲームを終了するまで残ります。MODE と DIP スイッチは、ほかの場所と共通の設定です。INVINCIBLE などのチートは、このページにはありません（タイトルメニューの OPTIONS &gt; CHEATS にあります。<span class="pg" data-to="cheats"></span>ページ）。</p>
 <div class="clear"></div>
 <table class="menu long">
 	<tbody>
@@ -417,11 +423,7 @@
 	<tr><td>START AT BOSS</td><td>OFF ではステージの最初から始まります。ボスを選ぶと、そのボスといきなり戦えます（隠しボスを含みます。下の表を参照）。EXTRA BOSSES には OFF がありません。</td></tr>
 	<tr><td>MEDAL<small>100 – 10,000</small></td><td>開始時の勲章の得点です（初期設定は 100）。<span class="b lb">LB</span> / <span class="b rb">RB</span> で2段階ずつ動きます。始まったあとは、ふだんどおりに上がり下がりします。</td></tr>
 	<tr><td>RANK<small>DEFAULT · 0 – 100%</small></td><td>DEFAULT では、ランクはふだんどおりに動きます。％を選ぶと、プレイの間ずっとその値に固定されます。<span class="b lb">LB</span> / <span class="b rb">RB</span> で 10% ずつ変わります。CHASE! では、このモードの範囲である 51% から 76% の間でだけ設定できます。</td></tr>
-	<tr><td>INVINCIBLE<small>OFF / ON</small></td><td>自機が被弾しなくなります。</td></tr>
-	<tr><td>INFINITE LIVES<small>OFF / ON</small></td><td>残機がなくなりません。</td></tr>
-	<tr><td>INFINITE BOMBS<small>OFF / ON</small></td><td>ボムのストックがつねに満タンです。</td></tr>
 	<tr><td>GAME SPEED<small>100% / 75% / 50%</small></td><td>ゲームを遅くします。音楽はふつうの速さで流れます。</td></tr>
-	<tr><td>HITBOX<small>OFF / PLAYER / ALL</small></td><td>表示する当たり判定です（<span class="pg" data-to="hitbox"></span>ページ）。</td></tr>
 	<tr><td>DIP SWITCHES</td><td>オリジナルゲームの設定です（<span class="pg" data-to="settings"></span>ページ）。CHASE! では灰色になります。</td></tr>
 	</tbody>
 </table>
@@ -465,7 +467,7 @@
 <p>トレーニングのプレイは、ステージをクリアするかボスを倒すと終わります。<b>GAME OVER</b> でも終わります（トレーニングにコンティニューはありません）。どちらの場合も、START RUN が選ばれた状態で TRAINING のページに戻るので、START を1回押すだけで同じプレイをもう一度できます。トレーニングのスコアはランキングに登録されず、つねに無効として表示され、リプレイとしてもセーブされません（<span class="pg" data-to="valid"></span>ページ）。</p>
 <h2>トレーニングのポーズメニュー</h2>
 <figure class="fl w48"><img class="shot" src="art/training_pause.png" alt=""><figcaption>TRAINING PAUSE メニュー。</figcaption></figure>
-<p>トレーニング中に <span class="b bk">BACK</span> を押すと、TRAINING PAUSE メニューが開きます。<span class="b a">A</span> で項目を決定し、<span class="b bb">B</span> / <span class="b bk">BACK</span> で再開します。</p>
+<p id="trainpause">トレーニング中に <span class="b bk">BACK</span> を押すと、TRAINING PAUSE メニューが開きます。<span class="b a">A</span> で項目を決定し、<span class="b bb">B</span> / <span class="b bk">BACK</span> で再開します。</p>
 <table class="plain">
 	<tbody>
 	<tr><td style="width:44%">RESUME</td><td>プレイを再開します。</td></tr>
@@ -477,26 +479,25 @@
 </table>
 <p>RESTART と2つの QUIT には確認があります。もう一度 <span class="b a">A</span> で YES、<span class="b bb">B</span> で NO です。トレーニング中はステートセーブを使えません。</p>
 <div class="clear"></div>
-<div class="tip"><span class="lbl">ヒント</span><p>ボスを覚えるには、START AT BOSS を設定し、PLAYER EDIT で TEAM を SAME にして、INVINCIBLE を ON にします。これで START を押すたびに、すぐボス戦に戻れます。GAME SPEED を 50% にすると攻撃をじっくり見られ、HITBOX ALL にすると敵弾が当たる場所が正確にわかります。</p></div>
+<div class="tip"><span class="lbl">ヒント</span><p>ボスを覚えるには、START AT BOSS を設定し、PLAYER EDIT で TEAM を SAME にして、INVINCIBLE を ON にします（タイトルメニューの OPTIONS &gt; CHEATS で、出発前に設定します）。これで START を押すたびに、すぐボス戦に戻れます。GAME SPEED を 50% にすると攻撃をじっくり見られ、CHEATS の HITBOXES を ALL にすると敵弾が当たる場所が正確にわかります。</p></div>
 </section>
 
 <section class="s-menus newpage">
 <h1 id="options" class="first">オプション</h1>
 <figure class="fl w48"><img class="shot" src="art/options.png" alt=""><figcaption>タイトルメニューから開いた OPTIONS。</figcaption></figure>
-<p>OPTIONS は、タイトルメニューとポーズメニューから開けます。上下で項目を選び、<span class="b a">A</span> でページを開きます。LOW LATENCY と LANGUAGE は、左右で切り替えます。<span class="b bb">B</span> / <span class="b bk">BACK</span> で1つ前のページに戻り、<span class="b st">START</span> ですべてのページを一度に閉じます。変更は自動でセーブされます（<span class="pg" data-to="keeps"></span>ページ）。</p>
+<p>OPTIONS は、タイトルメニューとポーズメニューから開けます。上下で項目を選び、<span class="b a">A</span> でページを開きます。値のある項目は、左右で切り替えます。<span class="b bb">B</span> / <span class="b bk">BACK</span> で1つ前のページに戻り、<span class="b st">START</span> ですべてのページを一度に閉じます。変更は自動でセーブされます（<span class="pg" data-to="keeps"></span>ページ）。</p>
 <p>どのページも、上にページ名があり、その下に項目、選んでいる項目の説明、使えるボタンが表示されます。</p>
 <div class="clear"></div>
 <table class="plain">
 	<tbody>
 	<tr><td style="width:34%">GENERAL SCREEN</td><td>画面の大きさ、位置、回転、スキャンライン、明るさ、フィルター、画面の色、縦横比です（<span class="pg" data-to="genscreen"></span>ページ）。</td></tr>
-	<tr><td>GADGETS</td><td>ゲームの横の情報パネルのオン／オフと、表示するパネルの選択です（<span class="pg" data-to="gadgetpanels"></span>ページ）。ガジェットがオンでも表示できないとき（4:3 の画面、または PICTURE SIZE が CUSTOM のとき）は、この項目の説明の下に薄い文字で理由が表示されます。</td></tr>
+	<tr><td>GADGETS</td><td>ゲームの横の情報パネルのオン／オフと、表示するパネルの選択です（<span class="pg" data-to="gadgetpanels"></span>ページ）。ガジェットがオンでも表示できないとき（4:3 の画面で ROTATION が LEFT か RIGHT のとき、または PICTURE SIZE が CUSTOM のとき）は、この項目の説明の下に薄い文字で理由が表示されます。</td></tr>
 	<tr><td>CONTROLS</td><td>ボタンの割り当てです（<span class="pg" data-to="ctlpage"></span>ページ）。</td></tr>
 	<tr><td>SECRET COMMANDS</td><td>アーケードゲームの、START を使う隠しコマンドです（<span class="pg" data-to="commands"></span>ページ）。</td></tr>
 	<tr><td>SOUND</td><td>音量とサウンドテストです（<span class="pg" data-to="sound"></span>ページ）。</td></tr>
+	<tr><td>OTHER SETTINGS</td><td>遅延、コンティニュー、スタッフロール、デモ、FPS の表示、言語、アーケードのサービスメニュー、ハイスコアと BATTLE HISTORY の消去です。タイトルメニューからだけ開けます（<span class="pg" data-to="other"></span>ページ）。</td></tr>
+	<tr><td>CHEATS</td><td>練習用のチートです（INVINCIBLE、INFINITE LIVES など）。タイトルメニューからだけ開けます。チートが1つでも ON だとスコアは無効になります（<span class="pg" data-to="cheats"></span>ページ）。</td></tr>
 	<tr><td>MANUAL</td><td>この説明書を画面で読めます（<span class="pg" data-to="manualpage"></span>ページ）。</td></tr>
-	<tr><td>DEBUG MENU</td><td>タイトル画面のデモ、アーケードのサービスメニュー、ランキングの消去、初期設定に戻す機能です。タイトルメニューからだけ開けます（<span class="pg" data-to="debug"></span>ページ）。</td></tr>
-	<tr><td>LOW LATENCY<small>ON / OFF</small></td><td>最大2フレーム分、入力の遅れを減らし、ゲームの反応を早くします。画面に横方向のずれ（横線）が出ることがあります。OFF にすると、このずれは出なくなります。初期設定は ON です。</td></tr>
-	<tr><td>LANGUAGE<small>ENGLISH / JAPANESE</small></td><td>プレイ中でないときだけ変えられます（<span class="pg" data-to="language"></span>ページ）。</td></tr>
 	</tbody>
 </table>
 
@@ -531,12 +532,12 @@
 	<tbody>
 	<tr><td style="width:44%">OFF</td><td>何もしません。</td></tr>
 	<tr><td>SHOT · BOMB · SPECIAL</td><td>アーケードゲームの3つのボタンです。</td></tr>
-	<tr><td>AUTO SHOT</td><td>押している間、AUTOFIRE の速さで自動で撃ちます。</td></tr>
+	<tr><td>AUTO SHOT</td><td>押している間、SHOT FREQUENCY の速さで自動で撃ちます。</td></tr>
 		<tr><td>A+START</td><td>SHOT と START を同時に押します。隠しコマンド用です（<span class="pg" data-to="commands"></span>ページ）。START を押し続けなくてかまいません。</td></tr>
 	</tbody>
 </table>
 <p><b>STICK DEADZONE</b>（0% から 95%、初期設定は 50%）：左スティックをどれだけ動かしたら入力になるかを決めます。中央付近の小さな動きは無視されます。<span class="b a">A</span> で 50% に戻ります。</p>
-<p><b>AUTOFIRE</b> は AUTO SHOT の速さで、1秒に 30、20、15、12、10 発から選びます。<b>DEFAULTS</b> で、元の割り当て（A が SHOT、B が BOMB、X が SPECIAL、RT が AUTO SHOT、ほかは OFF）に戻ります。STICK DEADZONE も 50% に戻ります。START と BACK は変えられません。BACK はつねにポーズで、START はつねにアーケードゲームの START ボタンです。</p>
+<p><b>SHOT FREQUENCY</b> は AUTO SHOT の速さで、1秒に 30、20、15、12、10 発から選びます。<b>DEFAULTS</b> で、元の割り当て（A が SHOT、B が BOMB、X が SPECIAL、RT が AUTO SHOT、ほかは OFF）に戻ります。STICK DEADZONE も 50% に戻ります。START と BACK は変えられません。BACK はつねにポーズで、START はつねにアーケードゲームの START ボタンです。</p>
 <div class="clear"></div>
 
 <h2 id="commands" class="newpage" style="margin-top:0">SECRET COMMANDS</h2>
@@ -575,13 +576,48 @@
 <p>2つのテストは、プレイ中でないときだけ使えます。プレイ中に変えた音量は、ゲームに戻ったときに反映されます。</p>
 <p>メニューで左右を押して値を変えると、短い効果音が鳴ります。デモ中に START を押すと、効果音が鳴ります。MUSIC TEST の曲が流れている間は、左右と A で音は鳴りません。</p>
 <div class="clear"></div>
-<h2 id="debug">DEBUG MENU</h2>
-<figure class="fr w48"><img class="shot" src="art/debug.png" alt=""><figcaption>DEBUG MENU。</figcaption></figure>
-<p>タイトルメニューから開いた OPTIONS にだけあります。</p>
-<h3>ATTRACT DEMO <span class="val">ON / OFF</span></h3><p>タイトル画面でゲームのデモを流すかどうかです。変更は次に電源を入れたときから反映されます。OFF のときは、タイトル画面でデモが流れません。</p>
+<h2 id="other">OTHER SETTINGS</h2>
+<figure class="fr w48"><img class="shot" src="art/debug.png" alt=""><figcaption>OTHER SETTINGS（以前のバージョンの画面）。</figcaption></figure>
+<p>タイトルメニューから開いた OPTIONS にだけあります。上から順に、次の項目があります。</p>
+<table class="plain">
+	<tbody>
+	<tr><td style="width:34%">LOW LATENCY<small>ON / OFF</small></td><td>最大2フレーム分、入力の遅れを減らし、ゲームの反応を早くします。画面に横方向のずれ（横線）が出ることがあります。OFF にすると、このずれは出なくなります。初期設定は ON です。フレームが遅れたときは、フレームをくり返したり飛ばしたりせず、画面は1フレーム遅れたまま進みます。</td></tr>
+	<tr><td>CONTINUES<small>ON / OFF</small></td><td>ON では、最後の1機がやられたときにコンティニューのカウントダウンが出ます。OFF ではコンティニューできず、ゲームオーバーで終わります（<span class="pg" data-to="lives"></span>ページ）。</td></tr>
+	<tr><td>STAFF ROLL<small>PROTECTED / SKIPPABLE</small></td><td>PROTECTED（初期設定）では、エンディング、スタッフロール、ネームエントリーを START で飛ばせません。SKIPPABLE にすると、START で飛ばせます。</td></tr>
+	<tr><td>ATTRACT DEMO<small>ON / OFF</small></td><td>タイトル画面でゲームのデモを流すかどうかです。変更は次に電源を入れたときから反映されます。OFF のときは、タイトル画面でデモが流れません。</td></tr>
+	<tr><td>FPS COUNTER<small>ON / OFF</small></td><td>1秒あたりのフレーム数を表示します。画面に出ている数と、エミュレーションの数の両方が出ます。</td></tr>
+	<tr><td>LANGUAGE<small>ENGLISH / JAPANESE</small></td><td>プレイ中でないときだけ変えられます（<span class="pg" data-to="language"></span>ページ）。</td></tr>
+	<tr><td>SERVICE MENU</td><td>アーケードゲーム本来のテストモードを開きます（下記）。</td></tr>
+	<tr><td>INITIALIZE RANKINGS<small>ARCADE / CHASE!</small></td><td>選んだゲームのランキングを消去します（下記）。</td></tr>
+	<tr><td>INITIALIZE HISTORY<small>ARCADE / CHASE!</small></td><td>選んだゲームの BATTLE HISTORY を消去します（下記）。</td></tr>
+	</tbody>
+</table>
 <h3>SERVICE MENU</h3><p><span class="b a">A</span>、もう一度 <span class="b a">A</span> を押すと、アーケードゲーム本来のテストモードが開きます。操作はパッドで行います。抜けるには、その中の GAME MODE の項目で <span class="b st">START</span> を押し続けます。ROM チェックのページでは、プログラムが「変更あり」と表示されます。これは正常です。移植版がプログラムにパッチを当てているためです。</p>
-<h3>INITIALIZE RANKINGS <span class="val">THIS MODE / BOTH MODES</span></h3><p>ランキングを消去します。左右でどちらを消すかを選び、<span class="b a">A</span> を押すと、赤く CONFIRM? と表示されます。もう一度 <span class="b a">A</span> で消去し、<span class="b bb">B</span> で取り消します。</p>
-<h3>DEFAULT SETTINGS</h3><p>同じように確認したあと、すべてのオプション、DIP スイッチ、ボタンを初期設定に戻します。MODE、ランキング、ステートセーブ、リプレイはそのままです。</p>
+<h3>INITIALIZE RANKINGS と INITIALIZE HISTORY</h3><p>左右で ARCADE か CHASE! を選び、<span class="b a">A</span> を押すと、赤く CONFIRM? と表示されます。もう一度 <span class="b a">A</span> で、そのゲームのランキング（INITIALIZE RANKINGS）または BATTLE HISTORY（INITIALIZE HISTORY）を消去します。<span class="b bb">B</span> で取り消します。もう一方のゲームは変わりません。</p>
+<div class="clear"></div>
+<h2 id="cheats">チート</h2>
+<p>チートは、タイトルメニューの OPTIONS にある CHEATS から設定します。プレイ中には開けません。練習のための機能です。設定は今回の起動の間だけ有効で、<b>セーブされません</b>。ゲームを終了すると、初期設定に戻ります。</p>
+<p><b>チートが1つでも ON になっていると、そのプレイのスコアは無効になります。</b>ランキングへの登録もリプレイもありません。チートが ON の間は、ステートセーブができず、ロードもできません（画面に NOT WITH CHEATS ON と出ます）。BATTLE HISTORY にも数えません（<span class="pg" data-to="valid"></span>ページ）。</p>
+<table class="menu long">
+	<tbody>
+	<tr><td>ALL CHEATS<small>ON / OFF / CUSTOM</small></td><td>ON にすると、どの項目も練習用の値になります（例：BULLET SPEED 50%、HITBOX SIZE 25%、CHAIN DECAY SLOW）。OFF にすると、すべて元に戻ります。一部だけ ON のときは CUSTOM と表示されます。</td></tr>
+	<tr><td>INVINCIBLE<small>OFF / ON</small></td><td>自機が被弾しなくなります。</td></tr>
+	<tr><td>INFINITE LIVES<small>OFF / ON</small></td><td>残機がなくなりません。</td></tr>
+	<tr><td>INFINITE BOMBS<small>OFF / ON</small></td><td>ボムのストックがつねに満タンです。</td></tr>
+	<tr><td>HITBOXES<small>OFF / PLAYER / ALL</small></td><td>TRAINING のプレイ中に当たり判定を表示します（<span class="pg" data-to="hitbox"></span>ページ）。初期設定は OFF です。</td></tr>
+	<tr><td>AUTOBOMB<small>OFF / ON</small></td><td>被弾したとき、ボムを持っていれば自動でボムを使います。</td></tr>
+	<tr><td>FIXED RANK<small>OFF / ON</small></td><td>ランクを、開始時の値に固定します。</td></tr>
+	<tr><td>FEWER BULLETS<small>OFF / ON</small></td><td>敵弾の数を半分にします。</td></tr>
+	<tr><td>BULLET SPEED<small>50% – 150%</small></td><td>敵弾の速さです。10% きざみ。100% がふつうです。</td></tr>
+	<tr><td>ITEM FALL SPEED<small>50% – 150%</small></td><td>アイテムが落ちる速さです。10% きざみ。100% がふつうです。</td></tr>
+	<tr><td>ITEM MAGNETISM<small>OFF / ON</small></td><td>アイテムを自機に引き寄せます。</td></tr>
+	<tr><td>MAGNET RANGE<small>CLOSE / FULL</small></td><td>勲章を引き寄せる範囲です。CLOSE がふつう、FULL は画面全体です。</td></tr>
+	<tr><td>MEDAL PENALTY<small>DEFAULT / 3 DOWN / 5 DOWN</small></td><td>勲章が画面の外へ落ちたときに下がる段階の数です。DEFAULT がふつうのルールです。</td></tr>
+	<tr><td>CHAIN DECAY<small>OFF / SLOW / FAST</small></td><td>CHASE! だけで使えます。SLOW ではチェーンのタイマーが半分の速さで減り、FAST では2倍の速さで減ります。OFF がふつうです（<span class="pg" data-to="chain"></span>ページ）。</td></tr>
+	<tr><td>HITBOX SIZE<small>25% – 300%</small></td><td>自機の当たり判定の大きさです。25% きざみ。100% がふつうです。どのプレイにも効きます。</td></tr>
+	</tbody>
+</table>
+<p>各項目の説明は画面の下の行にも出ます。隠しコマンド、CONTROLS、画面と音の設定は、スコアを無効にしません。</p>
 <div class="clear"></div>
 <h2 id="language">LANGUAGE</h2>
 <div class="row c r3 sm2" style="float:right;margin:0 0 1mm 3mm;width:46%">
@@ -614,7 +650,7 @@
 <section class="s-menus newpage">
 <h1 id="pause" class="first">ポーズ</h1>
 <figure class="fr w48"><img class="shot" src="art/pause.png" alt=""><figcaption>ポーズメニュー。</figcaption></figure>
-<p>ステージ中に <span class="b bk">BACK</span> を押すと、ゲームが止まり、ポーズメニューが開きます。音楽も止まります。上下で項目を選び、<span class="b a">A</span> で決定します。<span class="b bb">B</span> / <span class="b bk">BACK</span> で再開します。（トレーニング中は、代わりに TRAINING PAUSE メニューが開きます。<span class="pg" data-to="playeredit"></span>ページ）</p>
+<p>ステージ中に <span class="b bk">BACK</span> を押すと、ゲームが止まり、ポーズメニューが開きます。音楽も止まります。上下で項目を選び、<span class="b a">A</span> で決定します。<span class="b bb">B</span> / <span class="b bk">BACK</span> で再開します。（トレーニング中は、代わりに TRAINING PAUSE メニューが開きます。<span class="pg" data-to="trainpause"></span>ページ）</p>
 <div class="clear"></div>
 <table class="menu long">
 	<tbody>
@@ -623,7 +659,7 @@
 	<tr><td>FULL RESTART</td><td>同じチームで、ステージ1からやり直します。確認があります。</td></tr>
 	<tr><td>SAVE STATE</td><td>ステートセーブのページを開きます（<span class="pg" data-to="states"></span>ページ）。セーブするとスコアは無効になります。</td></tr>
 		<tr><td>LOAD STATE</td><td>ステートセーブを読み込むページを開きます（<span class="pg" data-to="states"></span>ページ）。読み込むとスコアは無効になります。</td></tr>
-	<tr><td>OPTIONS</td><td>OPTIONS を開きます（DEBUG MENU はありません）（<span class="pg" data-to="options"></span>ページ）。</td></tr>
+	<tr><td>OPTIONS</td><td>OPTIONS を開きます（OTHER SETTINGS と CHEATS はありません）（<span class="pg" data-to="options"></span>ページ）。</td></tr>
 		<tr><td>QUIT TO TITLE</td><td>確認のあと、プレイを終えます。ネームエントリーはなく、リプレイもセーブされません。</td></tr>
 	</tbody>
 </table>
@@ -655,6 +691,7 @@
 	<tr><td>プレイ中に SAVE STATE か LOAD STATE を使った</td><td>無効</td><td>イニシャルを入力しないため、ランキングには登録されません。リプレイなし。</td></tr>
 	<tr><td>ステージ2以降で RESTART STAGE</td><td>無効</td><td>イニシャルを入力しないため、ランキングには登録されません。リプレイなし。</td></tr>
 	<tr><td>TRAINING</td><td>無効</td><td>登録されません。リプレイなし。</td></tr>
+	<tr><td>チートが ON（OPTIONS &gt; CHEATS）</td><td>無効</td><td>イニシャルを入力しないため、ランキングには登録されません。リプレイなし。ステートセーブとロードもできません。BATTLE HISTORY にも数えません。</td></tr>
 	<tr><td>ステージ1で RESTART STAGE を使った</td><td>変わらない</td><td>ステージの最初から新しいリプレイ。</td></tr>
 	<tr><td>FULL RESTART</td><td>新しいプレイ</td><td>有効に戻ります。リプレイも新しく記録。</td></tr>
 	<tr><td>QUIT TO TITLE</td><td>変わらない</td><td>ネームエントリーなし。リプレイなし。</td></tr>
@@ -670,6 +707,7 @@
 <p>SAVE STATE（ポーズメニュー）と LOAD STATE（ポーズメニューとタイトルメニュー）を選ぶと、スロットのページが開きます。スロットは CHASE! と ORIGINAL の <b>MODE ごとに10個</b>です。それぞれのスロットに、セーブしたときのステージとスコアが表示され、選んでいるスロットにはそのときの画面の小さな写真が表示されます。</p>
 <h3>SAVE STATE</h3><p>プレイ中に使えます。スロットを選んで <span class="b a">A</span> を押すと、セーブされます。使用中のスロットは、確認のあと上書きされます。</p>
 <h3>LOAD STATE</h3><p>左右で、もう一方の MODE のスロットを見られます。<span class="b a">A</span> を押すと、確認のあとステートセーブを読み込みます。もう一方の MODE のステートセーブを読み込むと、ゲームもそちらに切り替わります。<span class="b x">X</span> でステートセーブを消去します（確認があります）。</p>
+<p>チートが ON のときは、プレイ中の SAVE STATE と、タイトルメニューからの LOAD STATE のどちらも使えません（画面に NOT WITH CHEATS ON と出ます）。</p>
 <p>読み込んだあと、ゲームはポーズメニューで待っています。RESUME を選ぶと続きます。ステートセーブを保存または読み込むと、スコアは無効になります。イニシャルを入力しないため、ランキングには登録されず、リプレイもセーブされません（<span class="pg" data-to="valid"></span>ページ）。</p>
 <div class="clear"></div>
 <div class="note"><span class="lbl">メモ</span><p>ランキングは、ステートセーブに含まれません。古いステートセーブを読み込んでも、古いランキングが戻ることはありません。</p></div>
@@ -691,6 +729,43 @@
 <p>リプレイには、記録したときの設定（ボタンの割り当て、DIP スイッチ、隠しコマンド、LANGUAGE）も記録されます。そのため、いまの設定にかかわらず、つねに同じように再生されます。OPTIONS やポーズメニューなど、プレイ中に開いたメニューは記録されません。</p>
 <p>リプレイは、.xex と同じ場所にファイルとしてセーブされます：<span class="file">batrider360_replay_01.bin</span>～<span class="file">_30.bin</span>。</p>
 
+<h1 id="history" style="margin-top:7mm">BATTLE HISTORY（戦歴）</h1>
+<p class="lead">BATTLE HISTORY は、それぞれのゲームでやったことを合計して記録します。</p>
+<p>タイトルメニューの BATTLE HISTORY には、ARCADE と CHASE! の記録があります。<span class="b x">X</span> で切り替えます。ページは4つあり、<span class="b lb">LB</span> / <span class="b rb">RB</span>（または左右）でめくります。<span class="b bb">B</span> / <span class="b bk">BACK</span> でタイトルメニューに戻ります。</p>
+<p>数えるのは有効なプレイだけです。チートを使ったプレイ、コンティニューしたプレイ、LOAD STATE を使ったプレイ、TRAINING、リプレイは数えません（<span class="pg" data-to="valid"></span>ページ）。合計はセーブされ、次に起動したときも続きます。</p>
+<table class="menu long">
+	<tbody>
+	<tr><td>GAME RUNTIME</td><td>ゲームが動いていた時間（時・分・秒）。</td></tr>
+	<tr><td>PLAY TIME</td><td>数えたプレイに使った時間。</td></tr>
+	<tr><td>RUNS</td><td>数えたプレイの回数。</td></tr>
+	<tr><td>CLEARS</td><td>数えたプレイでエンディングまで進んだ回数。</td></tr>
+	<tr><td>TOTAL SCORE</td><td>数えたプレイの最終スコアの合計。</td></tr>
+	<tr><td>EXTENDS</td><td>スコアで得たエクステンド。</td></tr>
+	<tr><td>SHOTS FIRED</td><td>撃った弾の数。</td></tr>
+	<tr><td>BOMBS USED</td><td>使ったボムの数。</td></tr>
+	<tr><td>DEATHS</td><td>撃墜された機体の数。</td></tr>
+	<tr><td>BOSSES DESTROYED</td><td>倒したボスの数。</td></tr>
+	</tbody>
+</table>
+<p>2ページ目は集めたアイテムです。MEDALS、最高の段階の勲章（10000 MEDALS）と、それを取り逃がした数（10000 MEDALS MISSED）、小さいものと大きいもののショットパワーとボム（BOMBS SMALL、FULL BOMBS は大きいボム）、OPTIONS、SPECIAL EXTENDS（1UP のアイテムで得た機体）があります。CHASE! では X8 KILLS もあります。倍率が x8 のときに倒した敵とボスのパーツの数です（<span class="pg" data-to="chain"></span>ページ）。</p>
+<p>3ページと4ページは機体の記録です。1ページに9機ずつ並びます。CHOSEN は数えたプレイでその機体を選んだ回数、CLEARS はその機体のチームでエンディングまで進んだ回数です。</p>
+<div class="clear"></div>
+
+<h1 id="website" style="margin-top:7mm">ウェブサイト</h1>
+<p class="lead">公式の Batrider サイトを、ゲームの中で見られます。</p>
+<p>タイトルメニューの WEBSITE で、公式の Batrider サイトを開きます。日本語と英語のページがあり、アートのギャラリーもあります。英語のページは英訳つきで、クレジットはゲームと同じ表記です。WEBSITE には、.xex と同じフォルダに <span class="file">batrider360_web.bin</span> が必要です。ないと、この項目は灰色になります。</p>
+<table class="plain">
+	<tbody>
+	<tr><td style="width:36%"><span class="b dp">✚</span> の上下、または左スティック</td><td>リンクの間を移動し、ページをスクロールします。ギャラリーでは、スティックで絵を動かします。</td></tr>
+	<tr><td><span class="b a">A</span></td><td>選んでいるリンクを開きます。ギャラリーでは、ズームを切り替えます（3段階）。</td></tr>
+	<tr><td><span class="b bb">B</span> / <span class="b bk">BACK</span></td><td>前のページに戻ります。ギャラリーを出ます。</td></tr>
+	<tr><td><span class="b x">X</span></td><td>日本語と英語を切り替えます。</td></tr>
+	<tr><td><span class="b lb">LB</span> / <span class="b rb">RB</span></td><td>ページを1画面ずつスクロールします。ギャラリーでは、前／次の絵。</td></tr>
+	</tbody>
+</table>
+<p>ROTATION が LEFT か RIGHT のときは、ページがテレビの幅いっぱいに広がり、スクロールします。</p>
+
+
 <h1 id="manualpage" style="margin-top:7mm">画面で見る説明書</h1>
 <p>OPTIONS &gt; <b>MANUAL</b> で、LANGUAGE で選んだ言語のこの説明書を表示します。ROTATION OFF では2ページを並べて、縦置きのテレビ（LEFT か RIGHT）では1ページずつ表示します。</p>
 <table class="plain">
@@ -707,7 +782,7 @@
 <section class="s-host newpage tight" style="page:gad">
 <h1 id="gadgets" class="first">ガジェット</h1>
 <p class="lead">縦画面のゲームをワイドテレビに映すと、左右に空いた場所ができます。このバージョンでは、そこをプレイに合わせて動く情報パネルで埋めています。</p>
-<p>ガジェットには、アーケードゲームが内部で記録していながら画面には出さない情報が表示されます。ランク、次に出るアイテム、隠しボスの条件などです。<b>Baffo 氏による MAME 用 Batrider レイアウト</b>（バージョン 0.4：デザイン baf、Lua Olifante &amp; DUBS、ランク開始バー Miquel）をもとにしており、CHASE! 用の新しいパネルを同じスタイルで加えています。GENERAL SCREEN &gt; <b>GADGETS</b> でオフにできます（パネルを選ぶには <span class="pg" data-to="gadgetpanels"></span>ページ）。タイトル画面とデモでは、パネルは0やダッシュを表示します。4:3 の画面のときと、PICTURE SIZE が CUSTOM のときも表示されません。</p>
+<p>ガジェットには、アーケードゲームが内部で記録していながら画面には出さない情報が表示されます。ランク、次に出るアイテム、隠しボスの条件などです。<b>Baffo 氏による MAME 用 Batrider レイアウト</b>（バージョン 0.4：デザイン baf、Lua Olifante &amp; DUBS、ランク開始バー Miquel）をもとにしており、CHASE! 用の新しいパネルを同じスタイルで加えています。OPTIONS &gt; <b>GADGETS</b> でオフにできます（パネルを選ぶには <span class="pg" data-to="gadgetpanels"></span>ページ）。タイトル画面とデモでは、パネルは0やダッシュを表示します。ROTATION OFF の4:3 の画面では、4:3 専用のレイアウトを使います（<span class="pg" data-to="gad43"></span>ページ）。4:3 の画面で ROTATION が LEFT か RIGHT のとき、また PICTURE SIZE が CUSTOM のときは表示されません。</p>
 <figure><div class="slot" data-file="work/gadgets_yoko_chase.png" data-ar="16/9" data-label="ROTATION OFF, CHASE!"></div><figcaption><b>ROTATION OFF、CHASE! のプレイ。</b>ゲームの左：機体のパネル、STATUS、WEAPON、下に CHASE! のパネル。右：ランク、アイテム、勲章、ボスの情報、隠しボス、ステージごとのスコア。</figcaption></figure>
 <h2>左側</h2>
 <table class="menu">
@@ -716,8 +791,8 @@
 		<tr><td>CONTROLLER</td><td>縦長の<b>入力表示</b>。押しているスティック（上）とボタン（下）が点灯します。このパネルは以前より背が高くなっています。</td></tr>
 		<tr><td>SHOT CHARGE</td><td>ショットのチャージのバー。</td></tr>
 	<tr><td>STATUS</td><td>コース、画面上の敵の数と弾の数、Extend（次のスコアのエクステンド。CHASE! では次の CHASE! のエクステンド）、Sp.Extend。Sp.Extend は、取り逃したエクステンド（1UP）のアイテムと、取り逃した大きなボムのアイテムを数え、それぞれ n/3 で表示します。3 になると、隠しエクステンドが与えられます。</td></tr>
-	<tr><td>WEAPON</td><td>ショットのレベル、オプションの数、そのフォーメーション（バトルガレッガのゲスト機体だけ：STANDARD（STD）、BACK、FRONT、CIRCLE、CONTROL、隠しフォーメーションは SPECIAL）、ボムのストック、Sp.Power と Sp.Option のマーク。</td></tr>
-		<tr><td>BOMB</td><td>ゲージと、ボムが発動中はそのボムの長さ（フレーム数）。発動していないときは、最後のボムの長さ。</td></tr>
+	<tr><td>WEAPON</td><td>ショットのレベル、オプションの数、そのフォーメーション（バトルガレッガのゲスト機体だけ：STANDARD（STD）、BACK、FRONT、CIRCLE、CONTROL、隠しフォーメーションは SPECIAL）、ボムのストック、Sp.Power と Sp.Option のマーク（残機を失うと消えます）。</td></tr>
+		<tr><td>BOMB</td><td>ゲージと、ボムが発動中はそのボムのカウントダウン（フレーム数、F）。発動していないときは、最後のボムの長さ。</td></tr>
 	<tr><td>MUSIC</td><td>いま流れている曲。ゲームのサウンドテストでの曲名と、作曲者が表示されます。BGM の帯は左下にあります。</td></tr>
 	</tbody>
 </table>
@@ -735,7 +810,7 @@
 	<tr><td>ITEM DROPS</td><td>アイテムの出る順番の、次の6個（<span class="pg" data-to="fly"></span>ページ）。</td></tr>
 	<tr><td>ITEM COUNT</td><td>これまでに出た、種類ごとのアイテムの数。上限に達すると赤くなります。</td></tr>
 	<tr><td>MEDAL</td><td>これまでに出た勲章の数と、次の勲章の絵と得点。</td></tr>
-	<tr><td>BOSS INFO</td><td>ボスの残りの耐久力と、残り時間（秒）。時間はすべてのボスで減っていきます（BLACK HEART も含みます）。</td></tr>
+	<tr><td>BOSS INFO</td><td>ボスの残りの耐久力と、残り時間（秒）。時間は、BLACK HEART、BASHI mk2、HAYATE、TSUMUJI、B.HEART、GOB-ROBO、BAZZCOK を含め、時間のあるボスすべてで減っていきます。DEVIATE の最後の段階の時間は推定値で、正確な数字ではありません。</td></tr>
 	<tr><td>SECRET BOSSES</td><td>隠しボスに会うための12の条件。まだ満たせる条件は空欄、満たした条件はチェック、もう満たせない条件はマイナスで示します。</td></tr>
 	<tr><td>STAGES</td><td>ステージごとのスコア（プレイした順）と、その合計（TOTAL）。スコアが無効のときは赤く表示されます（<span class="pg" data-to="valid"></span>ページ）。</td></tr>
 	</tbody>
@@ -747,14 +822,24 @@
 	<figure style="flex:0 0 13.3%"><div class="slot" data-file="work/gadgets_tate_chase.png" data-ar="9/16" data-label="ROTATION LEFT / RIGHT, CHASE!"></div><figcaption><b>縦置き。</b></figcaption></figure>
 </div>
 <p>縦置きのテレビでは、ガジェットはゲームの上下に表示されます。SECRET BOSSES と STAGES は表示されません。</p>
+<h2 id="gad43">4:3 と CO-OP のレイアウト</h2>
+<p>ROTATION OFF の4:3 の画面では、ガジェットは 4:3 専用のレイアウトで表示されます。ゲームは左、パネルは右に並びます。ORIGINAL と CHASE! にそれぞれ 4:3 のレイアウトがあります。</p>
+<div class="row" style="justify-content:center">
+	<figure style="flex:0 0 47%"><div class="slot" data-file="work/t37/g2/gad_43_chase.png" data-ar="16/9" data-label="4:3, CHASE!"></div><figcaption><b>4:3、CHASE!</b></figcaption></figure>
+	<figure style="flex:0 0 47%"><div class="slot" data-file="work/t37/g2/gad_43_original.png" data-ar="16/9" data-label="4:3, ORIGINAL"></div><figcaption><b>4:3、ORIGINAL</b></figcaption></figure>
+</div>
+<p><b>CO-OP</b>：2人目が参加すると、ガジェットは自動で CO-OP のレイアウトに変わります（16:9 と 4:3 があり、ORIGINAL だけです）。プレイヤーごとのパネルは、プレイヤーの数だけ描かれます。勲章のレベル（Medal Lv.）と ITEM COUNT は、2人で共有します。</p>
+<div class="row" style="justify-content:center">
+	<figure style="flex:0 0 47%"><div class="slot" data-file="work/t37/g2/gad_coop_169.png" data-ar="16/9" data-label="CO-OP 16:9"></div><figcaption><b>CO-OP、16:9</b></figcaption></figure>
+	<figure style="flex:0 0 47%"><div class="slot" data-file="work/t37/g2/gad_coop_43.png" data-ar="16/9" data-label="CO-OP 4:3"></div><figcaption><b>CO-OP、4:3</b></figcaption></figure>
+</div>
 <h2 id="gadgetpanels">パネルを選ぶ</h2>
-<p>OPTIONS の GADGETS の行で <span class="b a">A</span> を押すと GADGETS のページが開きます。最初の行はマスターの GADGETS ON / OFF です。その下に、パネルごとの ON / OFF の行があります。ALL ON で、すべてのパネルを一度にオンにできます。</p>
+<p>OPTIONS の GADGETS の行で <span class="b a">A</span> を押すと GADGETS のページが開きます。最初の行はマスターの GADGETS ON / OFF です。その下に、パネルごとの ON / OFF の行があります。</p>
 <figure class="fr w28"><img class="shot" src="art/gadgets_page.png" alt=""><figcaption>GADGETS のページ。</figcaption></figure>
 <table class="plain">
 	<tbody>
 	<tr><td style="width:40%">GADGETS</td><td>すべてのパネルをオンかオフにします。</td></tr>
 	<tr><td>CURRENT PLAYER、CONTROLLER、SHOT CHARGE、STATUS、WEAPON、MUSIC、RANK BAR、ITEM DROPS、ITEM COUNT、MEDAL、BOSS INFO、SECRET BOSSES、STAGES、CHASE!</td><td>パネルごとにオンかオフにします。</td></tr>
-	<tr><td>ALL ON</td><td>すべてのパネルをオンにします。</td></tr>
 	</tbody>
 </table>
 </section>
@@ -767,7 +852,8 @@
 <table>
 	<thead><tr><th style="width:62%">セーブされるもの</th><th>タイミング</th></tr></thead>
 	<tbody>
-	<tr><td style="font-weight:400">画面とサウンドの設定、GADGETS とそのパネル、LOW LATENCY、STICK DEADZONE、LANGUAGE、HITBOX、MODE（<span class="file">batrider360_host.txt</span>）</td><td>何かを変えたあと、ページやメニューを閉じたとき</td></tr>
+	<tr><td style="font-weight:400">画面とサウンドの設定、GADGETS とそのパネル、LOW LATENCY、CONTINUES、STAFF ROLL、FPS COUNTER、STICK DEADZONE、LANGUAGE、MODE（<span class="file">batrider360_host.txt</span>）</td><td>何かを変えたあと、ページやメニューを閉じたとき</td></tr>
+	<tr><td style="font-weight:400">BATTLE HISTORY の合計、ARCADE と CHASE!（<span class="file">batrider360_history_arcade.bin</span>、<span class="file">_chase.bin</span>）</td><td>数えたプレイが終わったとき、また初期化したとき（<span class="pg" data-to="history"></span>ページ）</td></tr>
 	<tr><td style="font-weight:400">CONTROLS、SECRET COMMANDS、DIP スイッチ、サウンドテストの番号（<span class="file">batrider360_options.txt</span>）</td><td>同上</td></tr>
 	<tr><td style="font-weight:400">CHASE! と ORIGINAL のランキング（ADVANCE SPECIAL のスコアは ORIGINAL に入ります）。それぞれ上位5位まで（<span class="file">batrider360_rankings_chase.bin</span>、<span class="file">_original.bin</span>）</td><td>内容が変わったとき</td></tr>
 	<tr><td style="font-weight:400">ステートセーブ、MODE ごとに10個（<span class="file">batrider360_state_c01</span>～<span class="file">_c10</span>、<span class="file">_o01</span>～<span class="file">_o10</span>）</td><td>セーブしたとき、消去したとき（<span class="pg" data-to="states"></span>ページ）</td></tr>
@@ -775,14 +861,14 @@
 	<tr><td style="font-weight:400">メニューの効果音。ROM セットから作ります（<span class="file">batrider360_menusnd.bin</span>）</td><td>初めてゲームを起動したとき</td></tr>
 	</tbody>
 </table>
-<p>TRAINING の設定はセーブされません。ゲームを終了するまで残ります。ログファイルは書き込まれません。不具合の報告などでログが必要なときは、<span class="file">batrider360.xex</span> と同じフォルダに空のファイル <span class="file">batrider360_log_on.txt</span> を置くと、ゲームがログ <span class="file">batrider360.log</span> を書き込みます。</p>
+<p>TRAINING の設定とチートはセーブされません。ゲームを終了するまで残ります。ログファイルは書き込まれません。不具合の報告などでログが必要なときは、<span class="file">batrider360.xex</span> と同じフォルダに空のファイル <span class="file">batrider360_log_on.txt</span> を置くと、ゲームがログ <span class="file">batrider360.log</span> を書き込みます。</p>
 <div class="note"><span class="lbl">メモ</span><p>ファイルはゲームと一緒に持ち運べます。フォルダごとコピーすれば、スコアと設定もついてきます。ファイルを消すと、ゲームは最初の状態から始まります。フォルダは、本体が書き込めるドライブに置いてください。</p></div>
-<p>ゲームが作らないファイルが1つあります。画面で見る説明書が入った <span class="file">batrider360_manual.bin</span> です。配布物に含まれているので、<span class="file">batrider360.xex</span> と同じフォルダに置いておいてください。</p>
+<p>ゲームが作らないファイルが2つあります。画面で見る説明書が入った <span class="file">batrider360_manual.bin</span> と、WEBSITE のデータ <span class="file">batrider360_web.bin</span> です。配布物に含まれているので、<span class="file">batrider360.xex</span> と同じフォルダに置いておいてください。</p>
 <h2>スコアがセーブされるタイミング</h2>
 <p>スコアがランキングにセーブされるのは、<b>ネームエントリーが終わったあと</b>です。プレイしている途中ではありません。ネームエントリーの途中でゲームを終了したり電源を切ったりすると、そのスコアは失われます。</p>
 <p>CHASE! のランキングは専用で、コースごとに1つずつあります。ORIGINAL と ADVANCE SPECIAL は ORIGINAL のランキングを共有します。CHASE! のスコアとオリジナルゲームのスコアが混ざることはありません。どのプレイが登録されるかは、<span class="pg" data-to="valid"></span>ページを見てください。</p>
 <h2>最初からやり直すには</h2>
-<p>DEBUG MENU の <b>INITIALIZE RANKINGS</b> で、1つまたは両方の MODE のランキングを消去できます。<b>DEFAULT SETTINGS</b> で、すべてのオプションを初期設定に戻せます。どちらも、先に確認があります（<span class="pg" data-to="debug"></span>ページ）。</p>
+<p>OTHER SETTINGS の <b>INITIALIZE RANKINGS</b> で、どちらか1つのゲームのランキングを消去できます。<b>INITIALIZE HISTORY</b> で、同じように BATTLE HISTORY を消去できます。どちらも先に確認があり、消すのは選んだゲームだけです（<span class="pg" data-to="other"></span>ページ）。</p>
 </section>
 
 <section class="s-ref newpage">
@@ -793,26 +879,28 @@
 	<tr><td>起動しても画面が暗い赤のまま</td><td>ROM セットが見つかっていません。MAME 用のマージ形式の <span class="file">batrider.zip</span> を、<span class="file">batrider360.xex</span> と同じフォルダに入れてください。BACK でダッシュボードに戻ります。</td></tr>
 	<tr><td>ゲームが横倒しに表示される</td><td>GENERAL SCREEN の ROTATION が、縦置きのテレビ用の LEFT か RIGHT になっています。ふつうのテレビでは OFF にしてください（<span class="pg" data-to="screen"></span>ページ）。</td></tr>
 	<tr><td>ゲームの左右にパネルが並んでいる</td><td>ガジェットです（<span class="pg" data-to="gadgets"></span>ページ）。OPTIONS &gt; GADGETS を OFF にすると消えます。</td></tr>
-	<tr><td>ガジェットが表示されない</td><td>GADGETS が ON（GENERAL SCREEN）、16:9 の画面（ASPECT RATIO）、PICTURE SIZE が INTEGER か FULL のときに表示されます。足りないものは、メニューの下の行に表示されます。</td></tr>
-	<tr><td>画面に横線のずれが出る</td><td>LOW LATENCY のはたらきです。初期設定は ON です。OPTIONS で OFF にすると、ずれがなくなります。その代わり、入力の遅れが2フレームほど増えます。</td></tr>
+	<tr><td>ガジェットが表示されない</td><td>GADGETS が ON（OPTIONS &gt; GADGETS）で、PICTURE SIZE が INTEGER か FULL のときに表示されます。4:3 の画面では、ROTATION が OFF のときだけ表示されます。足りないものは、メニューの下の行に表示されます。</td></tr>
+	<tr><td>画面に横線のずれが出る</td><td>LOW LATENCY のはたらきです。初期設定は ON です。OPTIONS &gt; OTHER SETTINGS で LOW LATENCY を OFF にすると、ずれがなくなります。その代わり、入力の遅れが2フレームほど増えます。</td></tr>
 	<tr><td>スティックが勝手に動く、反応が遅い</td><td>CONTROLS の STICK DEADZONE を変えてください（<span class="pg" data-to="ctlpage"></span>ページ）。戻しても勝手に動くなら値を上げ、小さな動きに反応しないなら値を下げます。</td></tr>
 	<tr><td>画面が小さすぎる、大きすぎる、中央からずれている</td><td>GENERAL SCREEN の PICTURE SIZE を FULL にするか、CUSTOM の各項目で <span class="b a">A</span> を押して元に戻してください（<span class="pg" data-to="genscreen"></span>ページ）。</td></tr>
 	<tr><td>設定やスコアがセーブされない</td><td>ゲームは .xex と同じ場所にファイルをセーブします。フォルダは、本体が書き込めるドライブに置いてください（<span class="pg" data-to="keeps"></span>ページ）。</td></tr>
 	<tr><td>上のスコアや、選択画面の TIME が切れて見える</td><td>テレビが画面の端を切り取っています（オーバースキャン）。テレビを、画面全体を表示する設定にしてください。この設定は「ジャストスキャン」「フルピクセル」「画面サイズ：フル」などと呼ばれます。</td></tr>
 	<tr><td>タイトル画面に INSERT COIN が出ない</td><td>それで正常です。どちらのゲームもフリープレイです。</td></tr>
 	<tr><td>タイトル画面で START が効かない</td><td>タイトルが表示され終わるまでお待ちください。表示が終わると、メニューが操作を受け付けます。</td></tr>
-	<tr><td>ゲームが勝手に始まった</td><td>デモです。タイトルメニューで約30秒間何も操作しないと始まります。START を押してください。デモは DEBUG MENU（<span class="pg" data-to="debug"></span>ページ）で止められます。変更は次に電源を入れたときから反映されます。</td></tr>
+	<tr><td>ゲームが勝手に始まった</td><td>デモです。タイトルメニューで約30秒間何も操作しないと始まります。START を押してください。デモは OPTIONS &gt; OTHER SETTINGS（<span class="pg" data-to="other"></span>ページ）で止められます。変更は次に電源を入れたときから反映されます。</td></tr>
 	<tr><td>START でポーズできない</td><td>プレイ中の START はアーケードゲーム本来のボタンで、隠しコマンドに使います。ポーズは BACK です。</td></tr>
 	<tr><td>弾の色が違う、画面の左に数字が流れる</td><td>隠しコマンドが ON になっています。プレイ中に START を押したまま同じ方向かボタンを押すか、OPTIONS で DEFAULT / OFF に戻してください（<span class="pg" data-to="commands"></span>ページ）。</td></tr>
 	<tr><td>SPECIAL を押してもチェイスブレイクが発動しない</td><td>倍率が x4 以上（オレンジ色の C）で、画面に勲章に変えられるもの（敵弾かザコ敵）が必要です。また、前のチェイスブレイクから5秒の間は使えません。</td></tr>
 	<tr><td>プレイ中にボタンが効かない</td><td>CONTROLS で OFF か、別のはたらきに割り当てられています。DEFAULTS で元の割り当てに戻せます（<span class="pg" data-to="ctlpage"></span>ページ）。</td></tr>
-	<tr><td>スコアが赤い</td><td>そのプレイで、コンティニュー、ステートセーブ、読み込み、ステージ2以降の RESTART STAGE、DIP スイッチの変更のどれかを使いました。TRAINING のプレイも赤くなります（<span class="pg" data-to="valid"></span>ページ）。</td></tr>
-	<tr><td>ネームエントリーができなかった</td><td>コンティニューした、ステートセーブを保存か読み込みした、ステージ2以降で RESTART STAGE を使った、タイトルへ途中で終了した、トレーニングのプレイだった、のどれかです（<span class="pg" data-to="valid"></span>ページ）。</td></tr>
+	<tr><td>スコアが赤い</td><td>そのプレイで、コンティニュー、ステートセーブ、読み込み、ステージ2以降の RESTART STAGE、チート、DIP スイッチの変更のどれかを使いました。TRAINING のプレイも赤くなります（<span class="pg" data-to="valid"></span>ページ）。</td></tr>
+	<tr><td>ネームエントリーができなかった</td><td>コンティニューした、ステートセーブを保存か読み込みした、ステージ2以降で RESTART STAGE を使った、チートを使った、タイトルへ途中で終了した、トレーニングのプレイだった、のどれかです（<span class="pg" data-to="valid"></span>ページ）。</td></tr>
 	<tr><td>START RUN で、もう一方のゲームが始まる</td><td>START RUN では、PLAY のページの MODE で選んだゲーム（CHASE! か ORIGINAL）が始まります（<span class="pg" data-to="mode"></span>ページ）。</td></tr>
 	<tr><td>ランキングが消えた</td><td>ランキングは MODE ごとに別々です。MODE が、プレイしたゲームになっているか確かめてください。</td></tr>
 	<tr><td>選択画面が日本語になっている</td><td>OPTIONS &gt; LANGUAGE が JAPANESE になっています。プレイ中でないときに ENGLISH に変えてください。</td></tr>
 	<tr><td>LANGUAGE、SHOT RATE、サウンドテストが変えられない</td><td>プレイ中でないときだけ変えられます。タイトルメニューの OPTIONS を使ってください。</td></tr>
-	<tr><td>DEBUG MENU がない</td><td>タイトルメニューから開いた OPTIONS にだけあります。ポーズメニューからは開けません。</td></tr>
+	<tr><td>OTHER SETTINGS や CHEATS がない</td><td>タイトルメニューから開いた OPTIONS にだけあります。ポーズメニューからは開けません。</td></tr>
+	<tr><td>WEBSITE の行が灰色</td><td><span class="file">batrider360_web.bin</span> を、配布物から <span class="file">batrider360.xex</span> と同じフォルダに入れてください（<span class="pg" data-to="website"></span>ページ）。</td></tr>
+	<tr><td>BATTLE HISTORY が増えない</td><td>チートを使ったプレイ、コンティニューしたプレイ、LOAD STATE を使ったプレイ、TRAINING、リプレイは数えません（<span class="pg" data-to="history"></span>ページ）。</td></tr>
 	<tr><td>撃ち続けていたのにチェーンが切れた</td><td>タイマーが回復するのは、敵を倒したとき（とボスに当てたとき）だけです。何にも当たらないショットは数えられません。</td></tr>
 	<tr><td>MANUAL が灰色になっている</td><td>配布物の <span class="file">batrider360_manual.bin</span> を、<span class="file">batrider360.xex</span> と同じフォルダに入れてください。</td></tr>
 	<tr><td>ステートセーブを読み込んだのにゲームが動かない</td><td>ポーズメニューで待っています。RESUME を選んでください（<span class="pg" data-to="states"></span>ページ）。</td></tr>
@@ -829,7 +917,7 @@
 <div class="credits">
 	<div><div class="k">オリジナルゲーム</div><div class="v">ARMED POLICE BATRIDER<br>© 1998 RAIZING / 8ing CO., LTD.</div></div>
 	<div><div class="k">CHASE! アレンジ</div><div class="v">COIN-OP GAME STUDIO</div></div>
-	<div><div class="k">Xbox 360版 バージョン 0.28</div><div class="v">非公式。Claude を使って個人用に制作</div></div>
+	<div><div class="k">Xbox 360版 バージョン 0.37</div><div class="v">非公式。Claude を使って個人用に制作</div></div>
 	<div><div class="k">ガジェット</div><div class="v">Baffo 氏による MAME 用 Batrider レイアウト v0.4 にもとづく：デザイン baf、Lua Olifante &amp; DUBS、ランク開始バー Miquel</div></div>
 	<div><div class="k">68000 エミュレーション</div><div class="v">Musashi（Karl Stenerud 作、MIT ライセンス）</div></div>
 	<div><div class="k">Z80 エミュレーション</div><div class="v">superzazu/z80（MIT ライセンス）</div></div>
@@ -864,7 +952,7 @@
 		</div>
 	</div>
 	<div class="logos"><img class="coin" src="art/coinop.png" alt=""><img class="rz" src="art/raizing_8ing.png" alt=""></div>
-	<div class="legal">ARMED POLICE BATRIDER © 1998 RAIZING / 8ing CO., LTD.　CHASE! アレンジ：COIN-OP GAME STUDIO　Xbox 360版 バージョン 0.28　本作は非公式・非営利の作品であり、ゲームおよびシステムの権利者からライセンスや承認を受けたものではありません。Xbox 360 は Microsoft の商標です。すべての商標は、それぞれの所有者に帰属します。</div>
+	<div class="legal">ARMED POLICE BATRIDER © 1998 RAIZING / 8ing CO., LTD.　CHASE! アレンジ：COIN-OP GAME STUDIO　Xbox 360版 バージョン 0.37　本作は非公式・非営利の作品であり、ゲームおよびシステムの権利者からライセンスや承認を受けたものではありません。Xbox 360 は Microsoft の商標です。すべての商標は、それぞれの所有者に帰属します。</div>
 </div>
 
 </body>

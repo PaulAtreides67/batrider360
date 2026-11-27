@@ -569,8 +569,8 @@ static uint8_t *man_z;                           // MAN_ZMAX
 static uint8_t man_work[SNAP_ZWORK_INFLATE];
 
 /* test 34 (user): website viewer */
-enum { WEB_TEX_N = 8, WEB_WANT_N = 6, WEB_JPG_MAX = 1024 * 1024 };
-enum { WEB_QUADS_N = 9 }; /* test 35 (user): 4 tiles + 4 frame + 1 box */
+enum { WEB_TEX_N = 12, WEB_WANT_N = 12, WEB_JPG_MAX = 1024 * 1024 }; /* test 37 (user): TATE 5 rows x 2 cols */
+enum { WEB_QUADS_N = 15 }; /* test 37 (user): 10 tiles + 4 frame + 1 box */
 static XsdkTexture wtex[WEB_TEX_N];
 static uint8_t *web_head_buf;            /* WEB_HEAD_MAX, kept (web.c copies; the service reads the table from the buffer) */
 static uint32_t web_head_n, web_file_n;
@@ -1103,28 +1103,47 @@ static void player_view(int screen, uint32_t width, uint32_t height, float xs, f
 	*ph = screen == SCREEN_YOKO ? (float)height : width / xs;
 }
 
+static bool gcoop_credit;                  // test 37 (user): P2 joined an ORIGINAL credit, stays on until the credit ends
+static bool gadgets_ok;                    // test 37 (user): gadgets_init() succeeded
+
 // The game's place this frame (GENERAL SCREEN): FULL = the 3:4 picture as large as the screen holds; INTEGER = the
 // board's 240x320 at the largest whole multiple; CUSTOM = FULL's at SIZE x X / Y SIZE, its centre moved by X / Y
 // POSITION (720ths of the screen's height, as the player sees the game; ibara360's alone_layout).
+// Test 37 (user): GADGETS on in 4:3 YOKO centres the game in gad_game_rect[layout] (canvas px mapped to player units
+// with the same scale the canvas quad uses: canvas x / 1280 * pw, canvas y / 720 * ph) instead of the whole view.
 static void game_rect(const FeOut *o, uint32_t width, uint32_t height, float r[4])
 {
 	const float xs = o->wide ? 1.0f : 4.0f / 3.0f;
-	float pw, ph, w, h;
+	float pw, ph, w, h, aw, ah, cx, cy;
 	player_view(o->screen, width, height, xs, &pw, &ph);
+	aw = pw;
+	ah = ph;
+	cx = pw / 2;
+	cy = ph / 2;
+	if (gadgets_ok && o->gadgets && !o->wide && o->screen == SCREEN_YOKO) {
+		const int gcoop = gcoop_credit && o->original && !o->chase_credit ? 1 : 0;
+		const int layout = gadgets_layout(0, 0, o->original != 0, gcoop);
+		const int16_t *gr = gad_game_rect[layout];
+		const float rx = gr[0] / 1280.0f * pw;
+		const float ry = gr[1] / 720.0f * ph;
+		aw = gr[2] / 1280.0f * pw;
+		ah = gr[3] / 720.0f * ph;
+		cx = rx + aw / 2;
+		cy = ry + ah / 2;
+	}
 	if (o->picture == FE_PIC_INTEGER) {
-		int k = (int)(ph / 320) < (int)(pw / 240) ? (int)(ph / 320) : (int)(pw / 240);
+		int k = (int)(ah / 320) < (int)(aw / 240) ? (int)(ah / 320) : (int)(aw / 240);
 		k = k < 1 ? 1 : k;
 		w = 240.0f * k;
 		h = 320.0f * k;
 	} else {
-		h = ph;
+		h = ah;
 		w = h * 3 / 4;
-		if (w > pw) {
-			w = pw;
+		if (w > aw) {
+			w = aw;
 			h = w * 4 / 3;
 		}
 	}
-	float cx = pw / 2, cy = ph / 2;
 	if (o->picture == FE_PIC_CUSTOM) {
 		const float u = height / 720.0f;
 		w *= o->pic_size / 1000.0f * (o->pic_sx / 1000.0f);
@@ -1324,7 +1343,7 @@ static void sound_job(uint32_t n)
 enum { GADGET_THREAD = 5 };
 static uint32_t canvas_px[CANVAS_W * CANVAS_H];
 static GadgetState gstate, gjob;
-static int gjob_screen, gjob_chase, gjob_orig;
+static int gjob_screen, gjob_chase, gjob_orig, gjob_wide, gjob_coop;
 static unsigned gjob_mask;                 // test 21: GADGETS per panel (GAD_P_ bits, FeOut.gad_mask)
 static bool gjob_on;
 static int gjob_drawn[CANVAS_BUFFERS];     // per canvas: the screen it was drawn for, -1 = none
@@ -1336,8 +1355,8 @@ static void gadget_job(uint32_t n)
 		return;
 	}
 	const int tate = gjob_screen != SCREEN_YOKO;
-	gadgets_draw(canvas_px, tate ? GAD_TATE : gjob_orig ? GAD_YOKO_ORIG : GAD_YOKO, gjob_chase, &gjob, br_text_glyphs(),
-		gjob_mask);
+	const int layout = gadgets_layout(tate, gjob_wide, gjob_orig, gjob_coop);
+	gadgets_draw(canvas_px, layout, gjob_chase, &gjob, br_text_glyphs(), gjob_mask);
 	xsdk_texture_upload(&ctex[tate][n % CANVAS_BUFFERS], 0, canvas_px, (tate ? CANVAS_H : CANVAS_W) * 4);
 	gjob_drawn[n % CANVAS_BUFFERS] = gjob_screen;
 }
@@ -1445,8 +1464,21 @@ static int web_slot_for(uint32_t off)
 	return -1;
 }
 
+static int web_view_h_for(const FeOut *o, uint32_t width, uint32_t height)
+{
+	float pw, ph, xs = o->wide ? 1.0f : 4.0f / 3.0f;
+	int vph = WEB_H;
+	player_view(o->screen, width, height, xs, &pw, &ph);
+	if (o->screen != SCREEN_YOKO) {
+		vph = (int)(ph * WEB_W / pw + 0.5f);
+		if (vph < WEB_H) vph = WEB_H;
+	}
+	return vph;
+}
+
 static void web_draw_rect(const FeOut *o, uint32_t width, uint32_t height,
 	float vcx, float vcy, float vw, float vh, int screen,
+	float vph, /* test 37 (user): visible view height in page px */
 	float vx0, float vy0, float vx1, float vy1, float u0, float v0, float u1, float v1,
 	const XsdkTexture *tex, volatile uint32_t *q)
 {
@@ -1457,12 +1489,12 @@ static void web_draw_rect(const FeOut *o, uint32_t width, uint32_t height,
 	if (vx0 < 0.0f) { tu0 += (tu1 - tu0) * (-vx0 / (vx1 - vx0)); vx0 = 0.0f; }
 	if (vy0 < 0.0f) { tv0 += (tv1 - tv0) * (-vy0 / (vy1 - vy0)); vy0 = 0.0f; }
 	if (vx1 > (float)WEB_W) { tu1 -= (tu1 - tu0) * ((vx1 - WEB_W) / (vx1 - vx0)); vx1 = (float)WEB_W; }
-	if (vy1 > (float)WEB_H) { tv1 -= (tv1 - tv0) * ((vy1 - WEB_H) / (vy1 - vy0)); vy1 = (float)WEB_H; }
+	if (vy1 > vph) { tv1 -= (tv1 - tv0) * ((vy1 - vph) / (vy1 - vy0)); vy1 = vph; }
 	if (vx1 <= vx0 || vy1 <= vy0) return;
 	px0 = vcx + (vx0 - WEB_W * 0.5f) * vw / WEB_W;
 	px1 = vcx + (vx1 - WEB_W * 0.5f) * vw / WEB_W;
-	py0 = vcy + (vy0 - WEB_H * 0.5f) * vh / WEB_H;
-	py1 = vcy + (vy1 - WEB_H * 0.5f) * vh / WEB_H;
+	py0 = vcy + (vy0 - vph * 0.5f) * vh / vph;
+	py1 = vcy + (vy1 - vph * 0.5f) * vh / vph;
 	player_rect(screen, width, height, xs, (px0 + px1) * 0.5f, (py0 + py1) * 0.5f, px1 - px0, py1 - py0, r);
 	for (int i = 0; i < 4; i++) {
 		uv[i][0] = tu0 + (tu1 - tu0) * uv_canvas[screen][i][0];
@@ -1501,12 +1533,17 @@ static void draw(const FeOut *o, const XsdkTexture *canvas, int t, const XsdkTex
 	/* test 34 (user): website viewer */
 	if (o->web) {
 		use_frag(FRAG_PLAIN, 100, 0, 0);
-		float pw, ph, vw, vh, vcx, vcy;
+		float pw, ph, vw, vh, vcx, vcy, vph;
 		const float xs = o->wide ? 1.0f : 4.0f / 3.0f;
 		int qi = 0, qf;
 		player_view(screen, width, height, xs, &pw, &ph);
-		vw = pw; vh = pw * 9.0f / 16.0f;
-		if (vh > ph) { vh = ph; vw = ph * 16.0f / 9.0f; }
+		if (screen == SCREEN_YOKO) { /* YOKO: 16:9 letterbox, unchanged */
+			vw = pw; vh = pw * 9.0f / 16.0f;
+			if (vh > ph) { vh = ph; vw = ph * 16.0f / 9.0f; }
+		} else { /* test 37 (user): TATE fills the screen, page keeps aspect */
+			vw = pw; vh = ph;
+		}
+		vph = (float)web_view_h_for(o, width, height);
 		vcx = pw * 0.5f; vcy = ph * 0.5f;
 		qf = web_quad_frame++ & 3;
 		if (web_tex_ok && web_ok()) {
@@ -1516,7 +1553,7 @@ static void draw(const FeOut *o, const XsdkTexture *canvas, int t, const XsdkTex
 				__atomic_store_n(&web_slot_age[si], 0, __ATOMIC_SEQ_CST);
 				if (__atomic_load_n(&web_slot_tile[si], __ATOMIC_SEQ_CST) != o->webv.tile[ti].off)
 					continue;
-				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen,
+				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen, vph,
 					(float)o->webv.tile[ti].x, (float)o->webv.tile[ti].y,
 					(float)o->webv.tile[ti].x + WEB_W, (float)o->webv.tile[ti].y + WEB_H,
 					0.0f, 0.0f, 1.0f, 1.0f, &wtex[si], web_quads[qf][qi++]);
@@ -1528,21 +1565,21 @@ static void draw(const FeOut *o, const XsdkTexture *canvas, int t, const XsdkTex
 				const float ox0 = sx - 4.0f, oy0 = sy - 3.0f, ox1 = sx + sw + 4.0f, oy1 = sy + sh + 3.0f;
 				const float T = 3.0f;
 				/* top, bottom, left, right */
-				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen, ox0, oy0, ox1, oy0 + T, 0,0,1,1, &web_amber, web_quads[qf][qi++]);
-				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen, ox0, oy1 - T, ox1, oy1, 0,0,1,1, &web_amber, web_quads[qf][qi++]);
-				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen, ox0, oy0 + T, ox0 + T, oy1 - T, 0,0,1,1, &web_amber, web_quads[qf][qi++]);
-				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen, ox1 - T, oy0 + T, ox1, oy1 - T, 0,0,1,1, &web_amber, web_quads[qf][qi++]);
+				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen, vph, ox0, oy0, ox1, oy0 + T, 0,0,1,1, &web_amber, web_quads[qf][qi++]);
+				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen, vph, ox0, oy1 - T, ox1, oy1, 0,0,1,1, &web_amber, web_quads[qf][qi++]);
+				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen, vph, ox0, oy0 + T, ox0 + T, oy1 - T, 0,0,1,1, &web_amber, web_quads[qf][qi++]);
+				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen, vph, ox1 - T, oy0 + T, ox1, oy1 - T, 0,0,1,1, &web_amber, web_quads[qf][qi++]);
 			}
 			/* test 35 (user): controls box, last (after frame), also while tiles still load */
 			if (webhelp_ok && qi < WEB_QUADS_N) {
 				const int art = o->webv.art < 0 ? 0 : 1;
 				const int bw = WEBHELP_W;
 				const int bh = art ? WEBHELP_ART_H : WEBHELP_PAGE_H;
+				const int by = (int)vph - 10 - bh; /* test 37 (user): bottom of visible window */
 				int bx = 10;
-				const int by = WEB_H - 10 - bh;
 				if (o->webv.sel && (o->webv.sx - 4) < (bx + bw) && (o->webv.sy + o->webv.sh + 3) > by)
 					bx = WEB_W - 10 - bw;
-				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen,
+				web_draw_rect(o, width, height, vcx, vcy, vw, vh, screen, vph,
 					(float)bx, (float)by, (float)(bx + bw), (float)(by + bh),
 					0.0f, 0.0f, 1.0f, 1.0f,
 					art ? &webhelp_art_tex : &webhelp_page_tex, web_quads[qf][qi++]);
@@ -2476,7 +2513,7 @@ static const char *main_at_name(void)
 int main(void)
 {
 	log_file_off();
-	xsdk_log_write("batrider360 version 0.36 (test 36): HAYATE timer, bomb countdown by amount, history shots / small P / special extends, ALL ON removed, ADVANCE SPECIAL button guard; test 35: WEBSITE link boxes + frame, controls box, shmuplations English; test 34: WEBSITE (official site JA/EN + art gallery), bomb countdown, special ticks end at death, magnet fix, BASHI mk2 / HAYATE / TSUMUJI / B.HEART timers; test 33: BATTLE HISTORY rider counts from the chosen team, clears from the ending, EXTENDS / SPECIAL EXTENDS, GOB-ROBO + BAZZCOK boss timers, magnet diagnostic log; test 32: OTHER SETTINGS (LOW LATENCY, LANGUAGE, CONTINUES, STAFF ROLL, FPS COUNTER; no DEFAULT SETTINGS), RANKINGS ARCADE/CHASE!, SHOT FREQUENCY, MANUAL last, magnet fix (no RELEASE), shorter helps; test 31: CHEATS page (ALL CHEATS, INVINCIBLE, INFINITE LIVES/BOMBS moved from TRAINING, HITBOXES, AUTOBOMB, FIXED RANK); test 30: LOW LATENCY stays one frame behind once late (no repeat + skip); test 29: no START jump to the title while booting; the name entry's background stays still; test 28: START RUN and HITBOX helps as ibara360's; test 27b: SCREEN COLOR OUTLINE; test 26's fault handler and stall detector kept"); /* test 36 (user) */
+	xsdk_log_write("batrider360 version 0.37 (test 37): history columns, ROTATION labels, CHAIN DECAY cheat, website full width when rotated; test 36: HAYATE timer, bomb countdown by amount, history shots / small P / special extends, ALL ON removed, ADVANCE SPECIAL button guard; test 35: WEBSITE link boxes + frame, controls box, shmuplations English; test 34: WEBSITE (official site JA/EN + art gallery), bomb countdown, special ticks end at death, magnet fix, BASHI mk2 / HAYATE / TSUMUJI / B.HEART timers; test 33: BATTLE HISTORY rider counts from the chosen team, clears from the ending, EXTENDS / SPECIAL EXTENDS, GOB-ROBO + BAZZCOK boss timers, magnet diagnostic log; test 32: OTHER SETTINGS (LOW LATENCY, LANGUAGE, CONTINUES, STAFF ROLL, FPS COUNTER; no DEFAULT SETTINGS), RANKINGS ARCADE/CHASE!, SHOT FREQUENCY, MANUAL last, magnet fix (no RELEASE), shorter helps; test 31: CHEATS page (ALL CHEATS, INVINCIBLE, INFINITE LIVES/BOMBS moved from TRAINING, HITBOXES, AUTOBOMB, FIXED RANK); test 30: LOW LATENCY stays one frame behind once late (no repeat + skip); test 29: no START jump to the title while booting; the name entry's background stays still; test 28: START RUN and HITBOX helps as ibara360's; test 27b: SCREEN COLOR OUTLINE; test 26's fault handler and stall detector kept"); /* test 37 (user) */
 	struct timespec boot_t0, t0;
 	clock_gettime(CLOCK_MONOTONIC, &boot_t0);
 	NTSTATUS st = xsdk_gpu_open();
@@ -2499,10 +2536,17 @@ int main(void)
 		xsdk_log_write("front: the pictures did not unpack");
 		return 1;
 	}
-	if (gadgets_init()) {
-		xsdk_log_write("gadgets: the pictures did not unpack");
-		return 1;
+	{
+		const int grc = gadgets_init();
+		if (grc < 0) {
+			xsdk_log_write("gadgets: init failed (%d)", grc);
+			gadgets_ok = false;
+		} else {
+			gadgets_ok = true;
+		}
 	}
+	/* test 37 (user): log a layout that could not be made (gadget thread, layout_ready in gadgets_draw) */
+	gadgets_set_log(__wrap_xsdk_log_write);
 	if (loader_up) {
 		NtWaitForSingleObjectEx(loader, 0, 0, NULL);
 		NtClose(loader);
@@ -2602,8 +2646,10 @@ int main(void)
 	uint32_t gkick = 0, gskipped = 0;       // the gadget jobs handed over; frames that found the last one unfinished
 	uint32_t gsame = 0;                     // test 5: frames with nothing new to draw (no job)
 	static GadgetState glast;               // what the last job was handed (gjob may still be read by the gadget thread)
-	int glast_screen = -1, glast_chase = -1, glast_on = -1, glast_orig = -1;
+	int glast_screen = -1, glast_chase = -1, glast_on = -1, glast_orig = -1, glast_wide = -1, glast_coop = -1;
 	unsigned glast_mask = 0;                // test 21: the GADGETS panels of the last job (FeOut.gad_mask)
+	int glast_layout = -1;                  // test 37 (user): log the layout name once when it changes
+	gcoop_credit = false;
 	for (int k = 0; k < CANVAS_BUFFERS; k++)
 		gjob_drawn[k] = -1;
 	static FeOut shown;                     // what this frame shows: the front end's last frame (+ a replay's banner)
@@ -2677,6 +2723,8 @@ int main(void)
 				pb_over = "REPLAY STOPPED";
 			if (act == FE_PB_RESTART)
 				pb_restart = true;
+			/* test 37 (user): set web view height before input/update */
+			web_set_view_h(web_view_h_for(&out, width, height));
 			const int steps = fe_playback_paused() || pb_over || pb_restart ? 0 : pb_speed ? pb_speed : (int)(frame & 1);
 			for (int k = 0; k < steps; k++) {
 				FePad rp;
@@ -2689,6 +2737,8 @@ int main(void)
 			shown = out;
 			fe_playback_decorate(&shown, pb_speed_names[pb_speed], pb.frame, pb_frames);
 		} else {
+			/* test 37 (user): set web view height before input/update */
+			web_set_view_h(web_view_h_for(&out, width, height));
 			board_step(&pad);
 			shown = out;
 		}
@@ -2887,12 +2937,30 @@ int main(void)
 		// the gadget thread's last job finished: the next one (otherwise it goes on and this frame's numbers wait).
 		// Test 5: only when the canvas would change: other numbers, screen shape, CHASE! panels, GADGETS on / off,
 		// or P1's full shot charge (its bar flashes every drawn frame).
+		// Test 37 (user): layout can also change with wide (16:9/4:3) and co-op (P2 joined an ORIGINAL credit).
 		/* test 26: loop checkpoint for the stall detector */
 		dbg_at = AT_GADGET;
 		const uint32_t gdone = __atomic_load_n(&gadget.done, __ATOMIC_ACQUIRE);
-		const int gon = shown.gadgets != 0, gshape = shown.screen != SCREEN_YOKO;
+		const int gon = gadgets_ok && shown.gadgets != 0, gshape = shown.screen != SCREEN_YOKO;
+		const int gwide = shown.wide != 0;
+		/* co-op: P2 active in an ORIGINAL credit latches on until the credit ends; CHASE! never co-op.
+		 * gadgets.c marks a player active as bit 15 of its struct (P1 0x204062, P2 0x2041D4): gstate.p[1].active. */
+		if (!shown.in_credit)
+			gcoop_credit = false;
+		if (shown.original && !shown.chase_credit && gstate.p[1].active)
+			gcoop_credit = true;
+		const int gcoop = gcoop_credit && shown.original && !shown.chase_credit ? 1 : 0;
+		const int glayout = gadgets_layout(gshape, gwide, shown.original != 0, gcoop);
+		if (gon && glayout != glast_layout) {
+			static const char *const glayout_names[GAD_LAYOUTS] = {
+				"16:9 CHASE!", "TATE", "16:9 ORIGINAL", "4:3 CHASE!", "4:3 ORIGINAL", "16:9 CO-OP", "4:3 CO-OP"
+			};
+			xsdk_log_write("gadgets: layout %s", glayout_names[glayout]);
+			glast_layout = glayout;
+		}
 		const bool gchanged = gon != glast_on || (gon && (gshape != (glast_screen != SCREEN_YOKO) ||
-			shown.chase_credit != glast_chase || shown.original != glast_orig || shown.gad_mask != glast_mask ||
+			shown.chase_credit != glast_chase || shown.original != glast_orig || gwide != glast_wide ||
+			gcoop != glast_coop || shown.gad_mask != glast_mask ||
 			gstate.p[0].shot_charge == 0x48 || memcmp(&gstate, &glast, sizeof gstate)));
 		if (!gchanged) {
 			gsame++;
@@ -2901,6 +2969,8 @@ int main(void)
 			gjob_screen = glast_screen = shown.screen;
 			gjob_chase = glast_chase = shown.chase_credit;
 			gjob_orig = glast_orig = shown.original;
+			gjob_wide = glast_wide = gwide;
+			gjob_coop = glast_coop = gcoop;
 			gjob_mask = glast_mask = shown.gad_mask;
 			glast_on = gon;
 			gjob_on = gon != 0;

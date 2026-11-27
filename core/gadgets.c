@@ -251,12 +251,76 @@ static struct {
 /* test 34 (user): SPECIAL latches [pl][0=power,1=option], 0/1/-1 unknown */
 static int sp_latch[2][2];
 
+/* test 37 (user): DEVIATE's phase 3 estimate. Phase 3 = the DEVIATE main slot (script 0x0581C8 part 0) is live and its
+ * script pointer (the longword at slot +0x3E) is one of these steps, and the pods' clock (script 0x0585B8 part 100,
+ * +0x4A) reads 0 or the pods are gone. Each step's length in game frames, ORIGINAL / CHASE!: measured no-shot runs,
+ * work/t37/d/REPORT_D.txt round 4; an estimate. The steps are condition waits, so the sum is a guess. The last step
+ * (0x025B62) leads to the exit at 0x025B64. The first step (0x025AE2) is CHASE!'s only: 50 / 50, not measured. */
+enum { DV_MAIN_SCRIPT = 0x0581C8, DV_POD_SCRIPT = 0x0585B8, DV_POD_PART = 100 };
+static const struct { uint32_t ptr; int orig, chase; } DV_STEP[] = {
+	{ 0x025AE2, 50, 50 },
+	{ 0x025AEC, 32, 50 },
+	{ 0x025AF2, 166, 166 },
+	{ 0x025AF8, 49, 50 },
+	{ 0x025AFE, 1, 1 },
+	{ 0x025B02, 711, 797 },
+	{ 0x025B08, 1, 1 },
+	{ 0x025B0C, 49, 55 },
+	{ 0x025B12, 287, 329 },
+	{ 0x025B18, 49, 58 },
+	{ 0x025B1E, 1, 1 },
+	{ 0x025B22, 431, 489 },
+	{ 0x025B28, 1, 1 },
+	{ 0x025B2C, 49, 54 },
+	{ 0x025B32, 216, 247 },
+	{ 0x025B38, 49, 59 },
+	{ 0x025B3E, 1, 1 },
+	{ 0x025B42, 437, 496 },
+	{ 0x025B48, 1, 1 },
+	{ 0x025B4C, 49, 54 },
+	{ 0x025B52, 215, 249 },
+	{ 0x025B58, 1, 2 },
+	{ 0x025B5C, 815, 861 },
+	{ 0x025B62, 1, 1 },
+};
+enum { DV_N = sizeof DV_STEP / sizeof DV_STEP[0] };
+static struct {
+	int idx;                           /* index into DV_STEP, -1 = not in phase 3 */
+	int spent;                         /* game frames spent at step idx */
+	uint8_t last;                      /* GAME_FRAMES at the last update */
+} DV;
+
+/* the step index of a script pointer, -1 = not a DEVIATE phase 3 step */
+static int dv_index(uint32_t ptr)
+{
+	for (int i = 0; i < DV_N; i++)
+		if (DV_STEP[i].ptr == ptr)
+			return i;
+	return -1;
+}
+
+/* frames left: the rest of step idx after spent frames, plus every later step in full (ORIGINAL or CHASE! column) */
+static int dv_remaining(int idx, int spent, int chase)
+{
+	int rem = 0;
+	for (int i = idx; i < DV_N; i++) {
+		const int len = chase ? DV_STEP[i].chase : DV_STEP[i].orig;
+		if (i != idx)
+			rem += len;
+		else if (len > spent)
+			rem += len - spent;
+	}
+	return rem;
+}
+
 void gadgets_reset(void)
 {
 	memset(&H, 0, sizeof H);
 	memset(&BH, 0, sizeof BH);
 	BH.rider[0] = BH.rider[1] = -1; /* test 36 (user) */
 	memset(sp_latch, 0, sizeof sp_latch); /* test 34 (user) */
+	memset(&DV, 0, sizeof DV); /* test 37 (user) */
+	DV.idx = -1;
 	H.last_in[0] = H.last_in[1] = 0xFF;  /* default.lay: p1_last_input = 0xff, so the first frame sets P1 */
 	H.cur_row = -1;
 }
@@ -269,6 +333,7 @@ void gadgets_state_io(Stio *s)
 		sp_latch[0][0] = sp_latch[0][1] = -1;
 		sp_latch[1][0] = sp_latch[1][1] = -1;
 		BH.on[0] = BH.on[1] = 0;
+		DV.idx = -1; /* test 37 (user): the step restarts at 0 frames after a load */
 	}
 }
 
@@ -498,6 +563,8 @@ void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode)
 	const char *hp_name = NULL, *t_name = NULL;
 	int src7_t = -1; /* test 36 (user): TSUMUJI/HAJATE src 7: smallest t wins this update, 0 valid */
 	const char *src7_name = NULL;
+	int dv_main = 0, dv_pods = 0, dv_pod_zero = 0; /* test 37 (user): DEVIATE's main slot, live pods, pod clock 0 */
+	uint32_t dv_ptr = 0;
 	for (int i = 0; i < ENEMY_N; i++) {
 		const uint32_t e = ENEMIES + (uint32_t)i * ENEMY_SIZE;
 		const int status = rd16(e);
@@ -505,6 +572,15 @@ void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode)
 		const int part = rd16(e + 32), hp = rd16(e + 80);
 		if (status & 0x8000 && hp > 0)
 			g->enemies++;
+		if (script == DV_MAIN_SCRIPT && part == 0 && (status & 0x8000)) { /* test 37 (user) */
+			dv_main = 1;
+			dv_ptr = rd32(e + 0x3E);
+		}
+		if (script == DV_POD_SCRIPT && (status & 0x8000)) { /* test 37 (user) */
+			dv_pods++;
+			if (part == DV_POD_PART && rd16(e + 74) == 0)
+				dv_pod_zero = 1;
+		}
 		const Boss *b = NULL;
 		for (unsigned k = 0; k < sizeof bosses / sizeof bosses[0]; k++)
 			if (bosses[k].script == script) {
@@ -550,6 +626,24 @@ void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode)
 	if (src7_t >= 0) { /* test 36 (user) */
 		g->boss_timer = src7_t < 0 ? -src7_t : src7_t;
 		t_name = src7_name;
+	}
+	/* test 37 (user): the step's frame count at this update (game frames: a pause adds 0; reset when the pointer moves) */
+	{
+		const uint8_t now = (uint8_t)rd8(GAME_FRAMES);
+		const uint8_t dt = (uint8_t)(now - DV.last);
+		const int idx = dv_main ? dv_index(dv_ptr) : -1;
+		DV.last = now;
+		if (idx < 0 || idx != DV.idx) {
+			DV.idx = idx;
+			DV.spent = 0;
+		} else {
+			DV.spent += dt;
+		}
+	}
+	/* test 37 (user): phase 3 shows the estimate as the seconds of the boss timer; 0 is valid until the boss leaves */
+	if (DV.idx >= 0 && (dv_pod_zero || !dv_pods)) {
+		g->boss_timer = dv_remaining(DV.idx, DV.spent, chase_mode);
+		t_name = "DEVIATE";
 	}
 	if (g->boss_timer >= 0)
 		g->boss_secs = (int)((uint32_t)g->boss_timer / 60 % 1000);

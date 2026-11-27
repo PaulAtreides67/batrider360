@@ -258,7 +258,7 @@ static int ab_seq, ab_guard, ab_armed, ab_press_frame;
 static uint32_t ch_rank_val;
 static int ch_rank_latched, ch_rank_logged;
 /* test 31 part B: game-object cheats (core/cheatfx.c) */
-static CheatFx cfx = { 0, 100, 100, 0, 0, 0, 100 };
+static CheatFx cfx = { 0, 100, 100, 0, 0, 0, 100, 0 }; /* test 37 (user): chain_decay */
 static uint8_t snap[RANK_BYTES];
 /* test 33: magnet diagnostic log for medal miss */
 static int magnet_diag_medal_count;
@@ -398,7 +398,7 @@ static int cheats_on(void)
 {
 	return ch_inv || ch_infl || ch_infb || host.hitbox != 0 || ch_autobomb || ch_fixrank ||
 		cfx.fewer || cfx.bullet_pct != 100 || cfx.fall_pct != 100 || cfx.magnet != 0 ||
-		cfx.penalty != 0 || cfx.hitbox_pct != 100;
+		cfx.penalty != 0 || cfx.hitbox_pct != 100 || cfx.chain_decay != 0; /* test 37 (user) */
 }
 
 /* test 31 (user): every CHEATS row at its "on" value (HITBOXES = ALL) */
@@ -406,7 +406,7 @@ static int cheats_all_on(void)
 {
 	return ch_inv && ch_infl && ch_infb && host.hitbox == HITBOX_MODES - 1 && ch_autobomb && ch_fixrank &&
 		cfx.fewer && cfx.bullet_pct == 50 && cfx.fall_pct == 50 && cfx.magnet == 1 &&
-		cfx.range == 1 && cfx.penalty == 3 && cfx.hitbox_pct == 25;
+		cfx.range == 1 && cfx.penalty == 3 && cfx.hitbox_pct == 25 && cfx.chain_decay == 1; /* test 37 (user) */
 }
 
 /* test 31 (user): ALL CHEATS ON/OFF; OFF returns every row to its default */
@@ -422,6 +422,7 @@ static void cheats_set_all(int on)
 	cfx.range = on ? 1 : 0; /* not a cheat alone; ALL CHEATS OFF puts it back to CLOSE */
 	cfx.penalty = on ? 3 : 0;
 	cfx.hitbox_pct = on ? 25 : 100;
+	cfx.chain_decay = on ? 1 : 0; /* test 37 (user): SLOW when ALL CHEATS on */
 }
 
 /* a credit (or a FULL RESTART's new run) begins: what it starts with */
@@ -808,11 +809,20 @@ static const Hook hooks[] = {
 enum { NHOOKS = sizeof hooks / sizeof hooks[0] };
 _Static_assert((int)NHOOKS <= (int)TRAMP_MAX_HOOKS, "tramp_of holds every hook");
 
+/* test 37 (user): CHASE! only (install_chase_x8, h_chase_x8) */
+#define CHASE_X8_SITE 0x1649A6u
+static uint32_t h_chase_x8(void);
+
 static int fe_hook(int opcode)
 {
 	if (opcode != ILLEGAL)
 		return 0;
 	const uint32_t ppc = br_reg(M68K_REG_PPC) & 0xFFFFFF;
+	if (ppc == CHASE_X8_SITE && prog_now == FE_CHASE) {
+		/* test 37 (user): chase_kill's counted kill, before its move.l d3,d0 */
+		br_set_reg(M68K_REG_PC, h_chase_x8());
+		return 1;
+	}
 	if (ppc == CHASEHUD_PRE_SITE && prog_now == FE_CHASE) {
 		/* test 11: before h_vbl's jsr chase_frame (chasehud.h), then the jsr */
 		const uint32_t to = chasehud_pre();
@@ -875,6 +885,19 @@ static int install_hooks(uint8_t *p, const char *name)
 	}
 	tramp_used = t;
 	return 0;
+}
+
+/* test 37 (user): the CHASE! program only (the arcade program has no chase_kill): the move.l d3,d0 at CHASE_X8_SITE
+ * becomes the ILLEGAL that fe_hook answers. Holds other bytes: the hook is skipped (x8 kills not counted). */
+static void install_chase_x8(uint8_t *p)
+{
+	static const uint8_t old[2] = { 0x20, 0x03 };             /* move.l d3,d0 */
+	if (memcmp(p + CHASE_X8_SITE, old, sizeof old)) {
+		LOG("fe: CHASE!: hook site %06X holds other bytes (X8 KILLS hook skipped)", (unsigned)CHASE_X8_SITE);
+		return;
+	}
+	p[CHASE_X8_SITE] = ILLEGAL >> 8;
+	p[CHASE_X8_SITE + 1] = ILLEGAL & 0xFF;
 }
 
 /* LANGUAGE (spec 6.4): the region routine returns 0 (export text) at once for ENGLISH. */
@@ -1296,8 +1319,21 @@ static uint32_t h_hist_sp_extend(void)
 	uint32_t d0 = br_reg(M68K_REG_D0);
 	br_set_reg(M68K_REG_D0, (d0 & 0xFFFF0000) | 0x34);
 	move_flags(0x34, 0x8000); 
-	br_burn_cycles(8 - 4); 
+	br_burn_cycles(8 - 4);
 	return 0x030218;
+}
+
+/* test 37 (user): CHASE! kill at x8. chase.s chase_kill's counted path after bsr mult_now and move.w d0,d1 (D1.w = the
+ * multiplier 1..8): the site 0x1649A6 is move.l d3,d0 (2003), 4 cycles like the ILLEGAL, so nothing is burned. The
+ * move's flags are N Z from the long, V C clear, X kept. Returns the next instruction, move.l d0,d2. */
+static uint32_t h_chase_x8(void)
+{
+	const uint32_t d3 = br_reg(M68K_REG_D3);
+	if ((br_reg(M68K_REG_D1) & 0xFFFF) == 8)
+		hist_x8_kill();
+	br_set_reg(M68K_REG_D0, d3);
+	move_flags(d3, 0x80000000);
+	return CHASE_X8_SITE + 2;
 }
 
 /* test 31 part B: B6 HITBOX SIZE - scale player hw/hh in collision. */
@@ -1648,6 +1684,7 @@ int fe_init(const FePlatform *p, uint8_t *progs[2])
 	cheatfx_reset();
 	if (install_hooks(prog[FE_CHASE], "CHASE!") || install_hooks(prog[FE_ORIGINAL], "ORIGINAL"))
 		return -1;
+	install_chase_x8(prog[FE_CHASE]);   /* test 37 (user): CHASE! only */
 	if (chasehud_patch(prog[FE_CHASE]))
 		LOG("fe: CHASE!'s vblank site for the HUD holds other bytes: no CHASE! HUD extras");
 	load_settings();
@@ -2839,7 +2876,8 @@ static void commands_frame(void)
  * SMOOTHING, ASPECT RATIO (AUTO = the console's). test 25: LOW LATENCY moved to OPTIONS, GADGETS added last. */
 enum { GS_PICTURE, GS_SIZE, GS_XSIZE, GS_YSIZE, GS_XPOS, GS_YPOS, GS_ROT, GS_SCAN, GS_STRENGTH, GS_BRIGHT, GS_FILTER,
 	GS_COLOR, GS_ASPECT, GS_ROWS }; /* test 27 (user): GADGETS back on OPTIONS */
-static const char *const rot_names[4] = { "OFF", "LEFT", "RIGHT", "UPSIDE DOWN" };
+/* test 37 (user): FE_TATE_A shows RIGHT, FE_TATE_B shows LEFT (labels were swapped on TV) */
+static const char *const rot_names[4] = { "OFF", "RIGHT", "LEFT", "UPSIDE DOWN" };
 static const char *const pic_names[3] = { "INTEGER", "FULL", "CUSTOM" };
 enum { PIC_REPEAT = 20, PIC_FAST = 60 };
 static int disp_wide = 1;               /* the console's display shape (fe_display) */
@@ -2861,10 +2899,11 @@ static int pic_shape(void)
 	return (host.screen != FE_YOKO) * 2 + !aspect_wide();
 }
 
-/* why GADGETS cannot show now ("" = they can): 16:9 with INTEGER or FULL only (ibara360's rule for CUSTOM) */
+/* why GADGETS cannot show now ("" = they can): test 37, 4:3 YOKO layouts exist; 4:3 TATE and CUSTOM picture still have no room */
 static const char *gadgets_off_why(void)
 {
-	return !aspect_wide() ? "OFF: NO ROOM IN 4:3" : host.picture == FE_PIC_CUSTOM ? "OFF: PICTURE SIZE IS CUSTOM" : "";
+	return !aspect_wide() && host.screen != FE_YOKO ? "OFF: NO ROOM IN 4:3" :
+		host.picture == FE_PIC_CUSTOM ? "OFF: PICTURE SIZE IS CUSTOM" : "";
 }
 
 static int *pic_val(int row, int *lo, int *hi, int *step, int *fast, int *def)
@@ -2987,11 +3026,13 @@ static void screen_input(const FePad *pad)
 	switch (cur) {
 	case GS_PICTURE: host.picture = (host.picture + 3 + step) % 3; break;
 	case GS_ROT: {
-		/* test 23: OFF/LEFT/RIGHT/UPSIDE DOWN; UPSIDE DOWN = YOKO + flip, others flip 0 */
-		int r = host.flip ? 3 : host.screen;
-		r = (r + 4 + step) % 4;
-		if (r == 3) { host.screen = FE_YOKO; host.flip = 1; }
-		else { host.screen = r; host.flip = 0; }
+		/* test 37 (user): OFF, LEFT, RIGHT, UPSIDE DOWN stepping; LEFT=FE_TATE_B, RIGHT=FE_TATE_A (labels were swapped) */
+		static const int rot_order[4] = { FE_YOKO, FE_TATE_B, FE_TATE_A, 3 }; /* 3 = YOKO+flip */
+		int cur_r = host.flip ? 3 : host.screen, idx = 0;
+		for (int i = 0; i < 4; i++) if (rot_order[i] == cur_r) { idx = i; break; }
+		idx = (idx + 4 + step) % 4;
+		if (rot_order[idx] == 3) { host.screen = FE_YOKO; host.flip = 1; }
+		else { host.screen = rot_order[idx]; host.flip = 0; }
 		break;
 	}
 	case GS_SCAN: host.scan = !host.scan; break;
@@ -3733,7 +3774,7 @@ static void prompt_input(const FePad *pad)
 /* ---- CHEATS (test 31 (user): session-only; no saves, replays or scores; outside a credit) ---- */
 enum {
 	CH_ALL, CH_INV, CH_INFL, CH_INFB, CH_HITBOX, CH_AUTOBOMB, CH_FIXRANK,
-	CH_FEWER, CH_BULLET_SPEED, CH_FALL_SPEED, CH_MAGNET, CH_MAG_RANGE, CH_MEDAL_PENALTY, CH_HITBOX_SIZE,
+	CH_FEWER, CH_BULLET_SPEED, CH_FALL_SPEED, CH_MAGNET, CH_MAG_RANGE, CH_MEDAL_PENALTY, CH_CHAIN_DECAY, CH_HITBOX_SIZE,
 	CH_ROWS
 };
 
@@ -3754,6 +3795,7 @@ static const char *cheats_value(int row, char *buf, int n)
 	case CH_MAGNET: return cfx.magnet ? "ON" : "OFF";
 	case CH_MAG_RANGE: return cfx.range ? "FULL" : "CLOSE";
 	case CH_MEDAL_PENALTY: return cfx.penalty == 3 ? "3 DOWN" : cfx.penalty == 5 ? "5 DOWN" : "DEFAULT";
+	case CH_CHAIN_DECAY: return cfx.chain_decay == 1 ? "SLOW" : cfx.chain_decay == 2 ? "FAST" : "OFF"; /* test 37 (user) */
 	case CH_HITBOX_SIZE: snprintf(buf, n, "%d%%", cfx.hitbox_pct); return buf;
 	}
 	(void)buf;
@@ -3801,6 +3843,14 @@ static void cheats_step(int row, int d)
 		cfx.penalty = vals[idx];
 		break;
 	}
+	case CH_CHAIN_DECAY: { /* test 37 (user) */
+		static const char *const cdn[] = { "OFF", "SLOW", "FAST" };
+		int idx = cfx.chain_decay < 0 || cfx.chain_decay > 2 ? 0 : cfx.chain_decay;
+		idx = (idx + 3 + (d > 0 ? 1 : -1)) % 3;
+		cfx.chain_decay = idx;
+		LOG("cheats: CHAIN DECAY %s", cdn[idx]);
+		break;
+	}
 	case CH_HITBOX_SIZE: cfx.hitbox_pct = pct_step(cfx.hitbox_pct, 25, 300, 25, d); break;
 	}
 }
@@ -3813,7 +3863,7 @@ static void cheats_build(void)
 		"ALL CHEATS", "INVINCIBLE", "INFINITE LIVES", "INFINITE BOMBS",
 		"HITBOXES", "AUTOBOMB", "FIXED RANK",
 		"FEWER BULLETS", "BULLET SPEED", "ITEM FALL SPEED", "ITEM MAGNETISM",
-		"MAGNET RANGE", "MEDAL PENALTY", "HITBOX SIZE",
+		"MAGNET RANGE", "MEDAL PENALTY", "CHAIN DECAY", "HITBOX SIZE", /* test 37 (user) */
 	};
 	for (int i = 0; i < CH_ROWS; i++) {
 		char buf[28];
@@ -3834,6 +3884,7 @@ static void cheats_build(void)
 		"ATTRACT ITEMS TO THE SHIP",
 		"ADJUST ITEM MAGNET RANGE\nFULL = WHOLE SCREEN",
 		"ADJUST MEDAL VALUE DROP\nWHEN A MEDAL IS LOST",
+		"CHASE! CHAIN TIMER SPEED", /* test 37 (user) */
 		"ADJUST PLAYER HITBOX SIZE",
 	};
 	m_help(FE_C_CYAN, helps[cur]);
@@ -3873,6 +3924,7 @@ static void hist_build(void)
 			m_row(lab[i], val[i], 0, 0, 0);
 	} else {
 		const int base = (hist_ov_page - 2) * HIST_RIDERS_PAGE;
+		/* test 37 (user): numbers right-aligned under their header letters (C col 0, CLEARS col 8) */
 		m_row("RIDER", "CHOSEN  CLEARS", 0, 1, 0);
 		for (int i = 0; i < HIST_RIDERS_PAGE; i++) {
 			const int id = base + i;
@@ -3881,7 +3933,7 @@ static void hist_build(void)
 			if (id >= HIST_RIDERS)
 				break;
 			hist_rider(mode, id, &ch, &cl);
-			snprintf(v, sizeof v, "%u  %u", (unsigned)ch, (unsigned)cl);
+			snprintf(v, sizeof v, "%6u  %6u", (unsigned)ch, (unsigned)cl);
 			m_row(id < TR_PILOTS ? tr_pilot_names[id] : "?", v, 0, 0, 0);
 		}
 	}
@@ -4744,7 +4796,7 @@ void fe_after_board_frame(void)
 		ch_rank_apply();
 	/* test 31 part B: game-object cheats after each 68000 frame of a credit while P1 flies, not in playback */
 	if (!pb_on && in_credit() && (br_rd8(P1) & 0x80))
-		cheatfx_after_frame(&cfx);
+		cheatfx_after_frame(&cfx, prog_now == FE_CHASE); /* test 37 (user): chain decay is CHASE!-only */
 	/* title scene frames (the logo's fade-in, the kept copy): only the 68000's own frames count. Test 9's hardware
 	 * froze the title white: a page opened during the flash held the 68000 (its palette still whitened) while
 	 * title_t ran on to TITLE_READY, and that frozen picture became the kept copy for good. */

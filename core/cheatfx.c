@@ -12,6 +12,8 @@ enum {
 	P1 = 0x204062, P1_Y = 0x2040AC, P1_X = 0x2040AE, P1_HELD = 0x204160, P1_DEAD = 0x204177,
 	MEDAL = 0x20E459,
 	MAG_R_LO = 0x3000, MAG_VMAX = 0x300,
+	/* test 37 (user): CHASE! chain timer (cs_timer 0x20100C, cs_pause 0x201016) */
+	CS_TIMER = 0x20100C, CS_PAUSE = 0x201016,
 };
 
 static void (*clog)(const char *, ...) = 0;
@@ -39,6 +41,11 @@ static int m_pulled;
 static int m_pulled_slot[ITEM_N];
 /* test 33: magnet diagnostic log */
 static int magnet_diag_count;
+/* test 37 (user): CHAIN DECAY - CHASE! chain timer speed */
+static int cd_last_timer;
+static int cd_have;
+static int cd_slow_toggle;
+static int cd_last_mode;
 
 static int bullet_live(int i)
 {
@@ -81,6 +88,11 @@ void cheatfx_reset(void)
 	ground_released = 0;
 	ground_logged = 0;
 	magnet_diag_count = 0;
+	/* test 37 (user) */
+	cd_last_timer = 0;
+	cd_have = 0;
+	cd_slow_toggle = 0;
+	cd_last_mode = 0;
 }
 
 /* B1: group new live bullets by handler and position within 16px. */
@@ -358,9 +370,41 @@ int cheatfx_magnet_pulled_slot(int i)
 	return (i >= 0 && i < ITEM_N) ? m_pulled_slot[i] : 0;
 }
 
-void cheatfx_after_frame(const CheatFx *c)
+void cheatfx_after_frame(const CheatFx *c, int chase)
 {
 	if (!c) return;
+
+	/* test 37 (user): CHAIN DECAY - CHASE! chain timer speed (SLOW=half, FAST=double) */
+	if (!chase || c->chain_decay <= 0 || c->chain_decay > 2) {
+		cd_have = 0;
+		cd_slow_toggle = 0;
+		cd_last_mode = 0;
+	} else {
+		if (c->chain_decay != cd_last_mode) {
+			cd_have = 0;
+			cd_slow_toggle = 0;
+			cd_last_mode = c->chain_decay;
+		}
+		{
+			int now = (int)br_rd16(CS_TIMER);
+			if (cd_have && now == cd_last_timer - 1) {
+				if (c->chain_decay == 1) { /* SLOW: every second countdown frame, undo it */
+					cd_slow_toggle ^= 1;
+					if (cd_slow_toggle) {
+						now = now + 1;
+						br_wr16(CS_TIMER, (uint16_t)now);
+					}
+				} else { /* FAST: extra -1, but let the game's own subq reach 0 */
+					if (now > 1) {
+						now = now - 1;
+						br_wr16(CS_TIMER, (uint16_t)now);
+					}
+				}
+			}
+			cd_last_timer = now;
+			cd_have = 1;
+		}
+	}
 	
 	/* test 33: magnet diagnostic - detect items that were live last frame and are dead now */
 	if (c->magnet && magnet_diag_count < 300) {

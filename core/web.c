@@ -16,6 +16,7 @@ static int g_ok;
 static const char *g_why;
 
 static int g_doc, g_x, g_y, g_lang, g_sel, g_art, g_zoom;
+static int g_vh = WEB_H; /* test 37 (user): visible window height in page px */
 static Hist g_hist[STACK];
 static int g_hn;
 
@@ -65,7 +66,7 @@ static int clamp(int v, int lo, int hi)
 
 static int maxy(int d)
 {
-	int m = (int)doc_h(d) - WEB_H;
+	int m = (int)doc_h(d) - g_vh; /* test 37 (user): visible window height */
 	return m > 0 ? m : 0;
 }
 
@@ -81,7 +82,7 @@ static int link_vis(int d, int li, int y)
 	int ly = (int)rd16(p + 2);
 	int lh = (int)rd16(p + 6);
 	int sy = ly - y;
-	return sy < WEB_H && sy + lh > 0;
+	return sy < g_vh && sy + lh > 0;
 }
 
 static int first_vis(int d, int y)
@@ -130,10 +131,23 @@ static void fix_sel(void)
 		g_sel = -1;
 }
 
+int web_view_h(void) { return g_vh; }
+
+void web_set_view_h(int h)
+{
+	if (h < WEB_H) h = WEB_H;
+	if (h == g_vh) return;
+	g_vh = h;
+	if (g_ok) {
+		g_y = clamp(g_y, 0, maxy(g_doc));
+		fix_sel();
+	}
+}
+
 static int scale_y(int y, int from_h, int to_h)
 {
-	int fm = from_h - WEB_H;
-	int tm = to_h - WEB_H;
+	int fm = from_h - g_vh;
+	int tm = to_h - g_vh;
 	long long v;
 	if (fm <= 0 || tm <= 0)
 		return 0;
@@ -156,7 +170,7 @@ static void open_gallery(int art, int zoom)
 {
 	int old_cx, old_cy, ow, oh, nw, nh, new_cx, new_cy;
 	old_cx = g_x + WEB_W / 2;
-	old_cy = g_y + WEB_H / 2;
+	old_cy = g_y + g_vh / 2;
 	ow = (int)doc_w(g_doc);
 	oh = (int)doc_h(g_doc);
 	g_art = ((art % 8) + 8) % 8;
@@ -171,7 +185,7 @@ static void open_gallery(int art, int zoom)
 	new_cx = (int)((long long)old_cx * nw / ow);
 	new_cy = (int)((long long)old_cy * nh / oh);
 	g_x = clamp(new_cx - WEB_W / 2, 0, nw - WEB_W > 0 ? nw - WEB_W : 0);
-	g_y = clamp(new_cy - WEB_H / 2, 0, nh - WEB_H > 0 ? nh - WEB_H : 0);
+	g_y = clamp(new_cy - g_vh / 2, 0, nh - g_vh > 0 ? nh - g_vh : 0);
 	g_sel = -1;
 }
 
@@ -281,12 +295,12 @@ static int link_full(int d, int li, int y)
 	int ly = (int)rd16(p + 2);
 	int lh = (int)rd16(p + 6);
 	int mt = 16, mb = 16;
-	if (lh > WEB_H) { mt = 0; mb = 0; }
+	if (lh > g_vh) { mt = 0; mb = 0; }
 	if (ly - mt < 0) mt = ly < 0 ? 0 : ly;
 	if (ly + lh + mb > (int)doc_h(d)) mb = (int)doc_h(d) - (ly + lh);
 	if (mt < 0) mt = 0;
 	if (mb < 0) mb = 0;
-	return ly >= y + mt && ly + lh <= y + WEB_H - mb;
+	return ly >= y + mt && ly + lh <= y + g_vh - mb;
 }
 
 static int link_tall_over(int d, int li, int y)
@@ -294,7 +308,7 @@ static int link_tall_over(int d, int li, int y)
 	const uint8_t *p = linkp((int)doc_link0(d) + li);
 	int ly = (int)rd16(p + 2);
 	int lh = (int)rd16(p + 6);
-	return lh > WEB_H && ly < y + WEB_H && ly + lh > y;
+	return lh > g_vh && ly < y + g_vh && ly + lh > y;
 }
 
 static void show_link(int li)
@@ -304,23 +318,23 @@ static void show_link(int li)
 	int lh = (int)rd16(p + 6);
 	int mt = 16, mb = 16;
 	int want, dir;
-	if (lh > WEB_H) { mt = 0; mb = 0; }
+	if (lh > g_vh) { mt = 0; mb = 0; }
 	if (ly - mt < 0) mt = ly < 0 ? 0 : ly;
 	if (ly + lh + mb > (int)doc_h(g_doc)) mb = (int)doc_h(g_doc) - (ly + lh);
 	if (mt < 0) mt = 0;
 	if (mb < 0) mb = 0;
-	if (ly >= g_y + mt && ly + lh <= g_y + WEB_H - mb)
+	if (ly >= g_y + mt && ly + lh <= g_y + g_vh - mb)
 		return;
 	if (ly < g_y + mt) {
 		dir = -1;
 		want = (g_y + mt) - ly;
 	} else {
 		dir = 1;
-		want = (ly + lh + mb) - (g_y + WEB_H);
+		want = (ly + lh + mb) - (g_y + g_vh);
 	}
 	if (want > SCROLL) {
 		int cap = 1;
-		if (lh <= WEB_H) {
+		if (lh <= g_vh) {
 			if (dir < 0 && want <= SCROLL + lh + mt)
 				cap = 0;
 			if (dir > 0 && want <= SCROLL + lh + mb)
@@ -377,7 +391,7 @@ static void page_prev(void)
 		for (i = (int)n - 1; i >= 0; i--) {
 			const uint8_t *p = linkp((int)doc_link0(g_doc) + i);
 			int ly = (int)rd16(p + 2);
-			if (ly < g_y + WEB_H) { base = i + 1; break; }
+			if (ly < g_y + g_vh) { base = i + 1; break; }
 		}
 	}
 	li = base - 1;
@@ -515,13 +529,13 @@ void web_view(WebView *v)
 	t0 = (int)doc_tile0(g_doc);
 	first_row = -1;
 	last_row = -1;
-	for (r = 0; r < rows && v->ntile < 4; r++) {
-		int ty = r * WEB_H;
-		if (ty >= g_y + WEB_H) break;
-		if (ty + WEB_H <= g_y) continue;
+	for (r = 0; r < rows && v->ntile < WEB_VIEW_TILES; r++) {
+		int ty = r * WEB_H; /* tile size */
+		if (ty >= g_y + g_vh) break;
+		if (ty + WEB_H <= g_y) continue; /* tile size */
 		if (first_row < 0) first_row = r;
 		last_row = r;
-		for (c = 0; c < cols && v->ntile < 4; c++) {
+		for (c = 0; c < cols && v->ntile < WEB_VIEW_TILES; c++) {
 			int tx = c * WEB_W;
 			if (tx >= g_x + WEB_W) continue;
 			if (tx + WEB_W <= g_x) continue;

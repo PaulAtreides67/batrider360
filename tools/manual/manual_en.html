@@ -38,10 +38,13 @@
 	<div class="h"><span>The original game</span><span class="pg" data-to="original"></span></div>
 	<div class="s"><span>Training</span><span class="pg" data-to="training"></span></div>
 	<div class="s"><span>Options</span><span class="pg" data-to="options"></span></div>
+		<div class="s"><span>Cheats</span><span class="pg" data-to="cheats"></span></div>
 	<div class="s"><span>Pausing, and the end of a run</span><span class="pg" data-to="pause"></span></div>
 	<div class="s"><span>Valid and invalid scores</span><span class="pg" data-to="valid"></span></div>
 	<div class="h"><span>Save states</span><span class="pg" data-to="states"></span></div>
 	<div class="s"><span>Replays</span><span class="pg" data-to="replays"></span></div>
+		<div class="s"><span>Battle history</span><span class="pg" data-to="history"></span></div>
+		<div class="s"><span>The website</span><span class="pg" data-to="website"></span></div>
 	<div class="s"><span>Reading this manual on the screen</span><span class="pg" data-to="manualpage"></span></div>
 	<div class="h"><span>The gadgets</span><span class="pg" data-to="gadgets"></span></div>
 	<div class="s"><span>Saved files</span><span class="pg" data-to="keeps"></span></div>
@@ -55,7 +58,7 @@
 <div class="kicker">A.D. 2014 — N.Y. Manhattan</div>
 <h1 id="start">Getting started</h1>
 <p class="lead">Copy three files to your console, start the game, and press START.</p>
-<p>ARMED POLICE BATRIDER is a 1998 arcade shooting game by RAIZING. <b style="color:var(--navy)">CHASE!</b> is a new mode for it made by COIN-OP GAME STUDIO. It adds a chain to build, medals that fly to your ship, and a difficulty that never gets out of hand. This Xbox 360 version (<b>version 0.28</b>) contains both CHASE! and the original arcade game, plus a training mode, save states, replays, and information panels (the “gadgets”) beside the game screen.</p>
+<p>ARMED POLICE BATRIDER is a 1998 arcade shooting game by RAIZING. <b style="color:var(--navy)">CHASE!</b> is a new mode for it made by COIN-OP GAME STUDIO. It adds a chain to build, medals that fly to your ship, and a difficulty that never gets out of hand. This Xbox 360 version (<b>version 0.37</b>) contains both CHASE! and the original arcade game, plus a training mode, save states, replays, a BATTLE HISTORY record, a built-in website, and information panels (the “gadgets”) beside the game screen.</p>
 
 <h2>What you need</h2>
 <ul>
@@ -63,10 +66,10 @@
 	<li>The <b>MAME ROM set batrider.zip</b> (the merged set, which includes the Japanese version, batriderj). You must supply it yourself. CHASE! is built from it each time the game starts.</li>
 	<li>One controller. The game is for one player and uses the first controller connected.</li>
 </ul>
-<p>Copy <span class="file">batrider360.xex</span>, <span class="file">batrider360_manual.bin</span> and <span class="file">batrider.zip</span> into the same folder, on the console’s hard drive or a USB drive, then start <span class="file">batrider360.xex</span> from your dashboard.</p>
+<p>Copy <span class="file">batrider360.xex</span>, <span class="file">batrider360_manual.bin</span> and <span class="file">batrider.zip</span> into the same folder, on the console’s hard drive or a USB drive, then start <span class="file">batrider360.xex</span> from your dashboard. The WEBSITE needs one more file, <span class="file">batrider360_web.bin</span>, in the same folder; without it the WEBSITE row is greyed out.</p>
 
 <h2>Starting the game</h2>
-<p>First you will see <b>NOW LOADING</b> while the ROM set is read. The first time you start the game it also creates its menu sounds and saves them as <span class="file">batrider360_menusnd.bin</span>. After that come the arcade game’s WARNING screen, the COIN-OP GAME STUDIO logo, and the game’s opening. Press <span class="b st">START</span> at any time to go straight to the title screen. If the screen stays dark red, the ROM set was not found (see page <span class="pg" data-to="trouble"></span>).</p>
+<p>First you will see <b>NOW LOADING</b> while the ROM set is read. The first time you start the game it also creates its menu sounds and saves them as <span class="file">batrider360_menusnd.bin</span>. After that come the arcade game’s WARNING screen, the COIN-OP GAME STUDIO logo, and the game’s opening. Press <span class="b st">START</span> during the opening screens to skip them to the title screen (START does nothing while the game is still starting up). If the screen stays dark red, the ROM set was not found (see page <span class="pg" data-to="trouble"></span>).</p>
 
 <h2 id="screen">Vertical game, horizontal or vertical display</h2>
 <p>BATRIDER is a vertical game: the screen is taller than it is wide, as on the original arcade cabinet. The <b>ROTATION</b> setting in OPTIONS &gt; GENERAL SCREEN (page <span class="pg" data-to="genscreen"></span>) tells the game how your display is set up:</p>
@@ -74,11 +77,12 @@
 	<thead><tr><th style="width:15%">ROTATION</th><th style="width:35%">Your display</th><th>What you see</th></tr></thead>
 	<tbody>
 	<tr><td class="k">OFF</td><td>Normal (horizontal)</td><td>The game in the middle of the screen, with the <b>gadgets</b> on both sides (page <span class="pg" data-to="gadgets"></span>). This is the default.</td></tr>
-	<tr><td class="k">LEFT</td><td>Turned on its side, with its top edge on your <b>left</b></td><td>The game fills the whole screen, with the gadgets in strips above and below it.</td></tr>
-	<tr><td class="k">RIGHT</td><td>Turned on its side, with its top edge on your <b>right</b></td><td>The same, turned the other way.</td></tr>
+	<tr><td class="k">LEFT</td><td>Turned on its side. LEFT and RIGHT are the two ways to turn the TV on its side: pick the one that shows the picture upright</td><td>The game fills the whole screen, with the gadgets in strips above and below it.</td></tr>
+	<tr><td class="k">RIGHT</td><td>Turned on its side, the other way round from LEFT</td><td>The same, turned the other way.</td></tr>
 		<tr><td class="k">UPSIDE DOWN</td><td>Normal (horizontal), but turned upside down</td><td>The whole screen turned half round, for a TV that is mounted the other way up.</td></tr>
 	</tbody>
 </table>
+<p>Before version 0.37 the LEFT and RIGHT labels were swapped. If you used an older version and the picture was upright on RIGHT, use LEFT in this version, and the other way round.</p>
 <div class="row" style="justify-content:center">
 	<figure style="flex:0 0 47%"><div class="slot" data-file="work/gadgets_yoko_chase.png" data-ar="16/9" data-label="ROTATION OFF, CHASE!"></div><figcaption><b>ROTATION OFF:</b> a normal TV, with the gadgets beside the game.</figcaption></figure>
 	<figure style="flex:0 0 15%"><div class="slot" data-file="work/gadgets_tate_chase.png" data-ar="9/16" data-label="ROTATION LEFT / RIGHT"></div><figcaption><b>LEFT / RIGHT</b>, shown upright.</figcaption></figure>
@@ -107,14 +111,16 @@
 <section class="s-gs newpage">
 <h1 id="starting" class="first">The title menu and PLAY</h1>
 <figure class="fl w40"><img class="shot" src="art/title.png" alt=""><figcaption>The title menu.</figcaption></figure>
-<p>The title screen shows the logo, with the subtitle <b>B VERSION</b> under it, and a menu with six rows. Press up and down to choose a row, and <span class="b a">A</span> to open it. The line under the menu explains the selected row.</p>
+<p>The title screen shows the logo, with the subtitle <b>B VERSION</b> under it, and a menu with eight rows. Press up and down to choose a row, and <span class="b a">A</span> to open it. The line under the menu explains the selected row.</p>
 <table class="plain">
 	<tbody>
 	<tr><td style="width:40%">PLAY</td><td>Start a run (see below).</td></tr>
 	<tr><td>TRAINING</td><td>Practise a stage or a boss with your own settings (page <span class="pg" data-to="training"></span>).</td></tr>
 	<tr><td>LOAD STATE</td><td>Continue from a save state (page <span class="pg" data-to="states"></span>).</td></tr>
 	<tr><td>REPLAY DATA</td><td>Watch your saved replays (page <span class="pg" data-to="replays"></span>).</td></tr>
-	<tr><td>OPTIONS</td><td>Screen, gadgets, controls, sound and more (page <span class="pg" data-to="options"></span>).</td></tr>
+	<tr><td>BATTLE HISTORY</td><td>Your totals for each game: runs, clears, medals, riders and more (page <span class="pg" data-to="history"></span>).</td></tr>
+		<tr><td>WEBSITE</td><td>The official Batrider site in Japanese and English, with the art gallery (page <span class="pg" data-to="website"></span>).</td></tr>
+		<tr><td>OPTIONS</td><td>Screen, gadgets, controls, sound and more (page <span class="pg" data-to="options"></span>).</td></tr>
 	<tr><td>EXIT</td><td>Quit to the dashboard. Settings and scores are already saved, so nothing is lost.</td></tr>
 	</tbody>
 </table>
@@ -192,7 +198,7 @@
 	<thead><tr><th style="width:20%">Action</th><th style="width:12%">Default</th><th></th></tr></thead>
 	<tbody>
 	<tr><td class="k">SHOT</td><td><span class="b a">A</span></td><td>Hold to fire. While you are not firing, your shot charges up.</td></tr>
-	<tr><td class="k">AUTO SHOT</td><td>RT</td><td>Fires automatically while held, at the AUTOFIRE rate set in CONTROLS.</td></tr>
+	<tr><td class="k">AUTO SHOT</td><td>RT</td><td>Fires automatically while held, at the SHOT FREQUENCY set in CONTROLS.</td></tr>
 	<tr><td class="k">BOMB</td><td><span class="b bb">B</span></td><td>Uses one of your bombs. Your bomb stock is shown at the bottom of the screen.</td></tr>
 	<tr><td class="k">SPECIAL</td><td><span class="b x">X</span></td><td>For the four Battle Garegga guest riders only: changes the formation of your options (STANDARD, BACK, FRONT, CIRCLE, CONTROL). In CHASE! it also sets off the Chase Break.</td></tr>
 	</tbody>
@@ -272,7 +278,7 @@
 <h2 id="hitbox" class="newpage" style="margin-top:6mm">The hitbox</h2>
 <figure class="fr w40"><img class="shot" src="art/hitbox.png" alt=""></figure>
 <p>The white dot inside a red ring is your ship’s <b>hitbox</b>: the only part of the ship that can be hit. Bullets can pass over the rest of the ship without harming you. The hitbox is drawn at the same layer as your ship, so anything drawn on top of your ship also covers it.</p>
-<p>The <b>HITBOX</b> setting (on the TRAINING page) controls what is shown during TRAINING runs in both games: CHASE! and the original. <b>OFF</b>, <b>PLAYER</b> (your ship’s hitbox; the default) or <b>ALL</b> (player, enemy and bullet hitboxes).</p>
+<p>The <b>HITBOXES</b> cheat (on the CHEATS page of the title menu’s OPTIONS, page <span class="pg" data-to="cheats"></span>) controls what is shown during TRAINING runs in both games: CHASE! and the original. <b>OFF</b> (the default), <b>PLAYER</b> (your ship’s hitbox) or <b>ALL</b> (player, enemy and bullet hitboxes). Like every cheat, turning it on makes runs invalid.</p>
 <div class="clear"></div>
 <figure class="fl w40"><img class="shot" src="art/hitbox_all.png" alt=""><figcaption>HITBOX ALL.</figcaption></figure>
 <p><b>ALL</b> also shows every collision box the game checks:</p>
@@ -326,6 +332,7 @@
 	</tbody>
 </table>
 <p>The position marker on the left bar shows which half you are in. Flying forward makes the chain easier to keep; hanging back gives you half a second less between kills.</p>
+<p>The cheat CHAIN DECAY (page <span class="pg" data-to="cheats"></span>) changes the chain timer for practice: SLOW runs it at half speed, FAST at double speed. It only works in CHASE!.</p>
 <div class="tip"><span class="lbl">TIP</span><p>Hits on a boss also count towards the chain and keep the timer going between its attack waves. Boss fights are a good place to build up your multiplier.</p></div>
 <h2>When the timer runs out</h2>
 <figure class="fl w28"><img class="shot" src="art/timer_out.jpg" alt=""><figcaption>After the chain breaks: back to x1, counting from zero.</figcaption></figure>
@@ -341,6 +348,7 @@
 	<tr><td>Losing a medal</td><td>If a medal worth 1,000 or more falls off the screen, the <b>chain breaks</b>.</td></tr>
 	<tr><td>A Chase Break</td><td>You spend your multiplier: it goes back to x1 (page <span class="pg" data-to="break"></span>).</td></tr>
 	<tr><td>Continuing</td><td>The chain, the multiplier and the medal value all start over.</td></tr>
+		<tr><td>Cheats</td><td>CHAIN DECAY changes the timer (CHASE! only). Any cheat also makes the run invalid (page <span class="pg" data-to="cheats"></span>).</td></tr>
 	</tbody>
 </table>
 <div class="row r3 sm">
@@ -411,7 +419,7 @@
 <h1 id="training" style="margin-top:6mm">Training</h1>
 <figure class="fr w48"><img class="shot" src="art/training.png" alt=""><figcaption>The TRAINING page: HIGH WAY’s boss ENVY, medals starting at 700, rank held at 61%.</figcaption></figure>
 <p>TRAINING lets you practise any stage or boss of either game, with the team, lives, bombs, power, medal value and rank you choose. Press up and down to choose a row and left and right (or <span class="b a">A</span>) to change it. Press <span class="b st">START</span> on any row to start, or <span class="b bb">B</span> / <span class="b bk">BACK</span> to return to the title menu.</p>
-<p>Your TRAINING settings are kept until you quit the game. HITBOX, MODE and the DIP switches are the same settings used everywhere else.</p>
+<p>Your TRAINING settings are kept until you quit the game. MODE and the DIP switches are the same settings used everywhere else. The cheats (INVINCIBLE, INFINITE LIVES, INFINITE BOMBS, HITBOXES and the rest) are not on this page: they are on the CHEATS page of OPTIONS, on the title menu (page <span class="pg" data-to="cheats"></span>).</p>
 <div class="clear"></div>
 <table class="menu long">
 	<tbody>
@@ -422,12 +430,8 @@
 	<tr><td>START AT BOSS</td><td>OFF starts at the beginning of the stage. Otherwise, choose one of the stage’s bosses (secret bosses included; see the table below) to fight it straight away. EXTRA BOSSES has no OFF setting.</td></tr>
 	<tr><td>MEDAL<small>100 – 10,000</small></td><td>The medal value at the start (100 by default). <span class="b lb">LB</span> / <span class="b rb">RB</span> move two steps at a time. After that, it goes up and down as normal.</td></tr>
 	<tr><td>RANK<small>DEFAULT · 0 – 100%</small></td><td>DEFAULT lets the rank change normally. Choose a percentage to lock the rank there for the whole run; <span class="b lb">LB</span> / <span class="b rb">RB</span> change it by 10%. In CHASE! it can only be set between 51% and 76%, the mode’s own limits.</td></tr>
-	<tr><td>INVINCIBLE<small>OFF / ON</small></td><td>Your ship cannot be hit.</td></tr>
-	<tr><td>INFINITE LIVES<small>OFF / ON</small></td><td>You never run out of lives.</td></tr>
-	<tr><td>INFINITE BOMBS<small>OFF / ON</small></td><td>Your bomb stock is always full.</td></tr>
-	<tr><td>GAME SPEED<small>100% / 75% / 50%</small></td><td>Slows the game down. The music plays at normal speed.</td></tr>
-	<tr><td>HITBOX<small>OFF / PLAYER / ALL</small></td><td>Which hitboxes are shown (page <span class="pg" data-to="hitbox"></span>).</td></tr>
-	<tr><td>DIP SWITCHES</td><td>Settings for the original game (page <span class="pg" data-to="settings"></span>). Greyed out in CHASE!.</td></tr>
+				<tr><td>GAME SPEED<small>100% / 75% / 50%</small></td><td>Slows the game down. The music plays at normal speed.</td></tr>
+		<tr><td>DIP SWITCHES</td><td>Settings for the original game (page <span class="pg" data-to="settings"></span>). Greyed out in CHASE!.</td></tr>
 	</tbody>
 </table>
 <table>
@@ -468,7 +472,7 @@
 </table>
 <h2>Playing a training run</h2>
 <p>A training run ends when you clear the stage or defeat the boss, or at <b>GAME OVER</b> (there are no continues in training). Either way, you return to the TRAINING page with START RUN selected, so pressing START once plays the same run again. Training scores never go into the high score tables, are always shown as invalid, and are not saved as replays (page <span class="pg" data-to="valid"></span>).</p>
-<h2>The training pause menu</h2>
+<h2 id="trainpause">The training pause menu</h2>
 <figure class="fl w48"><img class="shot" src="art/training_pause.png" alt=""><figcaption>The TRAINING PAUSE menu.</figcaption></figure>
 <p>Press <span class="b bk">BACK</span> during a training run to open the TRAINING PAUSE menu. Press <span class="b a">A</span> to select a row, or <span class="b bb">B</span> / <span class="b bk">BACK</span> to resume.</p>
 <table class="plain">
@@ -482,27 +486,26 @@
 </table>
 <p>RESTART and both QUIT rows ask for confirmation: press <span class="b a">A</span> again for YES or <span class="b bb">B</span> for NO. Save states are not available in training.</p>
 <div class="clear"></div>
-<div class="tip"><span class="lbl">TIP</span><p>To learn a boss: set START AT BOSS, set TEAM to SAME (in PLAYER EDIT) and turn on INVINCIBLE. Now every press of START puts you straight back into the fight. GAME SPEED 50% gives you time to study its attacks, and HITBOX ALL shows exactly where its bullets can hit you.</p></div>
+<div class="tip"><span class="lbl">TIP</span><p>To learn a boss: set START AT BOSS, set TEAM to SAME (in PLAYER EDIT) and turn on INVINCIBLE (on the CHEATS page, before you start). Now every press of START puts you straight back into the fight. GAME SPEED 50% gives you time to study its attacks, and HITBOXES ALL (on the CHEATS page) shows exactly where its bullets can hit you.</p></div>
 </section>
 
 <section class="s-menus newpage">
 <h1 id="options" class="first">Options</h1>
 <figure class="fl w48"><img class="shot" src="art/options.png" alt=""><figcaption>OPTIONS, opened from the title menu.</figcaption></figure>
-<p>You can open OPTIONS from the title menu or from the pause menu. Press up and down to choose a row, and <span class="b a">A</span> to open a page; press left and right to change LOW LATENCY and LANGUAGE. <span class="b bb">B</span> / <span class="b bk">BACK</span> goes back one page, and <span class="b st">START</span> closes all pages at once. Your changes are saved automatically (page <span class="pg" data-to="keeps"></span>).</p>
+<p>You can open OPTIONS from the title menu or from the pause menu. Press up and down to choose a row, and <span class="b a">A</span> to open a page; press left and right to change a value on a row that has one. <span class="b bb">B</span> / <span class="b bk">BACK</span> goes back one page, and <span class="b st">START</span> closes all pages at once. Your changes are saved automatically (page <span class="pg" data-to="keeps"></span>).</p>
 <p>Each page shows its name at the top, then its rows, a help line for the selected row, and the buttons you can use.</p>
 <div class="clear"></div>
 <table class="plain">
 	<tbody>
 	<tr><td style="width:34%">GENERAL SCREEN</td><td>Picture size, position, rotation, scanlines, brightness, filter, screen colour and aspect ratio (page <span class="pg" data-to="genscreen"></span>).</td></tr>
-	<tr><td>GADGETS</td><td>Turn the information panels beside the game on or off, and choose which panels show (page <span class="pg" data-to="gadgetpanels"></span>). When the gadgets are on but cannot show (on a 4:3 screen, or when PICTURE SIZE is CUSTOM), a dim line under this row’s help says why.</td></tr>
+	<tr><td>GADGETS</td><td>Turn the information panels beside the game on or off, and choose which panels show (page <span class="pg" data-to="gadgetpanels"></span>). When the gadgets are on but cannot show (on a 4:3 screen with ROTATION LEFT or RIGHT, or when PICTURE SIZE is CUSTOM), a dim line under this row’s help says why.</td></tr>
 		<tr><td>CONTROLS</td><td>Button layout (page <span class="pg" data-to="ctlpage"></span>).</td></tr>
 	<tr><td>SECRET COMMANDS</td><td>The arcade game’s hidden START commands (page <span class="pg" data-to="commands"></span>).</td></tr>
 	<tr><td>SOUND</td><td>Volume and sound tests (page <span class="pg" data-to="sound"></span>).</td></tr>
-	<tr><td>MANUAL</td><td>This manual, on the screen (page <span class="pg" data-to="manualpage"></span>).</td></tr>
-	<tr><td>DEBUG MENU</td><td>The attract demo, the arcade’s service menu, high score reset and default settings. Only available from the title menu (page <span class="pg" data-to="debug"></span>).</td></tr>
-	<tr><td>LOW LATENCY<small>ON / OFF</small></td><td>Up to two frames less input lag, so the game reacts sooner. The picture can tear: a thin horizontal line where two frames meet. OFF stops the tearing. ON by default.</td></tr>
-		<tr><td>LANGUAGE<small>ENGLISH / JAPANESE</small></td><td>Can only be changed outside a run (page <span class="pg" data-to="language"></span>).</td></tr>
-	</tbody>
+	<tr><td>OTHER SETTINGS</td><td>Latency, continues, staff roll, the attract demo, the FPS counter, language, the arcade’s service menu, and the resets of high scores and battle history. Only available from the title menu (page <span class="pg" data-to="other"></span>).</td></tr>
+		<tr><td>CHEATS</td><td>Practice cheats, such as INVINCIBLE and INFINITE LIVES. Only available from the title menu, and any cheat makes a run invalid (page <span class="pg" data-to="cheats"></span>).</td></tr>
+		<tr><td>MANUAL</td><td>This manual, on the screen (page <span class="pg" data-to="manualpage"></span>).</td></tr>
+				</tbody>
 </table>
 
 <div class="kicker" style="margin-top:5mm">Options</div>
@@ -536,12 +539,12 @@
 	<tbody>
 	<tr><td style="width:44%">OFF</td><td>Nothing.</td></tr>
 	<tr><td>SHOT · BOMB · SPECIAL</td><td>The arcade game’s three buttons.</td></tr>
-	<tr><td>AUTO SHOT</td><td>Fires automatically at the AUTOFIRE rate while held.</td></tr>
+	<tr><td>AUTO SHOT</td><td>Fires automatically at the SHOT FREQUENCY rate while held.</td></tr>
 		<tr><td>A+START</td><td>Presses the arcade game’s SHOT and START together, for its secret START commands (page <span class="pg" data-to="commands"></span>). You do not need to hold START.</td></tr>
 	</tbody>
 </table>
 <p><b>STICK DEADZONE</b> (0% to 95%, in steps of 1%; 50% by default) sets how far the left stick must move before it counts. Movement close to the centre is ignored, so a stick that drifts does not move your ship. Press <span class="b a">A</span> to set it back to 50%.</p>
-<p>More than one button can have the same job. <b>AUTOFIRE</b> sets the AUTO SHOT rate: 30, 20, 15, 12 or 10 shots per second. <b>DEFAULTS</b> restores the original layout: A SHOT, B BOMB, X SPECIAL, RT AUTO SHOT, and the rest OFF. It also sets STICK DEADZONE back to 50%. START and BACK cannot be changed: BACK always pauses, and START is always the arcade game’s START button.</p>
+<p>More than one button can have the same job. <b>SHOT FREQUENCY</b> sets the AUTO SHOT rate: 30, 20, 15, 12 or 10 shots per second. <b>DEFAULTS</b> restores the original layout: A SHOT, B BOMB, X SPECIAL, RT AUTO SHOT, and the rest OFF. It also sets STICK DEADZONE back to 50%. START and BACK cannot be changed: BACK always pauses, and START is always the arcade game’s START button.</p>
 <div class="clear"></div>
 
 <h2 id="commands" class="newpage" style="margin-top:0">SECRET COMMANDS</h2>
@@ -581,13 +584,48 @@
 <p>The two tests are only available outside a run. During a run, volume changes are heard once you return to the game.</p>
 <p>Moving a value left or right in the menus plays a short sound. START during the demo plays a sound too. While a MUSIC TEST tune is playing, left, right and A make no sound.</p>
 <div class="clear"></div>
-<h2 id="debug">DEBUG MENU</h2>
-<figure class="fr w48"><img class="shot" src="art/debug.png" alt=""><figcaption>DEBUG MENU.</figcaption></figure>
-<p>Only available in OPTIONS from the title menu.</p>
-<h3>ATTRACT DEMO <span class="val">ON / OFF</span></h3><p>Whether the title screen runs the game’s demo. The change takes effect from the next power-on. OFF means the title never runs the demo.</p>
+<h2 id="other">OTHER SETTINGS</h2>
+<figure class="fr w48"><img class="shot" src="art/debug.png" alt=""><figcaption>OTHER SETTINGS (picture from an earlier version).</figcaption></figure>
+<p>Only available in OPTIONS from the title menu. Its rows, in this order:</p>
+<table class="plain">
+	<tbody>
+	<tr><td style="width:34%">LOW LATENCY<small>ON / OFF</small></td><td>Up to two frames less input lag, so the game reacts sooner. The picture can tear: a thin horizontal line where two frames meet. OFF stops the tearing. ON by default. Once a frame has run late, the picture stays one frame behind instead of repeating or skipping a frame.</td></tr>
+	<tr><td>CONTINUES<small>ON / OFF</small></td><td>ON offers the CONTINUE? countdown when your last rider is shot down. OFF gives no continue: the run ends at GAME OVER (page <span class="pg" data-to="lives"></span>).</td></tr>
+	<tr><td>STAFF ROLL<small>PROTECTED / SKIPPABLE</small></td><td>PROTECTED (default): START cannot skip the ending, the staff roll or name entry. SKIPPABLE: START skips them.</td></tr>
+	<tr><td>ATTRACT DEMO<small>ON / OFF</small></td><td>Whether the title screen runs the game’s demo. The change takes effect from the next power-on. OFF means the title never runs the demo.</td></tr>
+	<tr><td>FPS COUNTER<small>ON / OFF</small></td><td>Shows the frames per second, the frames the game is showing and the frames it emulates.</td></tr>
+	<tr><td>LANGUAGE<small>ENGLISH / JAPANESE</small></td><td>Can only be changed outside a run (page <span class="pg" data-to="language"></span>).</td></tr>
+	<tr><td>SERVICE MENU</td><td>Opens the arcade’s own test mode (see below).</td></tr>
+	<tr><td>INITIALIZE RANKINGS<small>ARCADE / CHASE!</small></td><td>Erases the high score table of the chosen game (see below).</td></tr>
+	<tr><td>INITIALIZE HISTORY<small>ARCADE / CHASE!</small></td><td>Erases the BATTLE HISTORY of the chosen game (see below).</td></tr>
+	</tbody>
+</table>
 <h3>SERVICE MENU</h3><p>Press <span class="b a">A</span>, then <span class="b a">A</span> again, to open the arcade’s own test mode. The pad drives it. To leave it, use its GAME MODE item: hold <span class="b st">START</span> on it. Its ROM check page reports the program as changed. This is normal: the port patches the program.</p>
-<h3>INITIALIZE RANKINGS <span class="val">THIS MODE / BOTH MODES</span></h3><p>Erases high scores. Use left and right to choose which, then press <span class="b a">A</span>: CONFIRM? appears in red. Press <span class="b a">A</span> again to erase, or <span class="b bb">B</span> to cancel.</p>
-<h3>DEFAULT SETTINGS</h3><p>Resets every option, DIP switch and button to its default, after the same confirmation. MODE, high scores, save states and replays are not affected.</p>
+<h3>INITIALIZE RANKINGS and INITIALIZE HISTORY</h3><p>Use left and right to choose ARCADE or CHASE!, then press <span class="b a">A</span>: CONFIRM? appears in red. Press <span class="b a">A</span> again to erase that game’s high score table (INITIALIZE RANKINGS) or its BATTLE HISTORY (INITIALIZE HISTORY), or <span class="b bb">B</span> to cancel. The other game is not touched.</p>
+<div class="clear"></div>
+<h2 id="cheats">CHEATS</h2>
+<p>CHEATS is on the OPTIONS page of the title menu, and is not there during a run. It is for practice. The settings are for this session only: they are <b>never saved</b>, and they go back to their defaults when you quit the game.</p>
+<p><b>Any cheat makes the run invalid</b>, as long as it is on: the run has no valid score, no initials and no ranking entry, and no replay. No save state can be made or loaded while a cheat is on (the screen says NOT WITH CHEATS ON), and the run is not counted in BATTLE HISTORY (page <span class="pg" data-to="valid"></span>).</p>
+<table class="menu long">
+	<tbody>
+	<tr><td>ALL CHEATS<small>ON / OFF / CUSTOM</small></td><td>ON sets every row to its cheat value (for example BULLET SPEED 50%, HITBOX SIZE 25%, CHAIN DECAY SLOW). OFF puts them all back. CUSTOM shows when some are on and some are off.</td></tr>
+	<tr><td>INVINCIBLE<small>OFF / ON</small></td><td>Your ship cannot be hit.</td></tr>
+	<tr><td>INFINITE LIVES<small>OFF / ON</small></td><td>You never run out of lives.</td></tr>
+	<tr><td>INFINITE BOMBS<small>OFF / ON</small></td><td>Your bomb stock is always full.</td></tr>
+	<tr><td>HITBOXES<small>OFF / PLAYER / ALL</small></td><td>Shows the hitboxes during TRAINING runs (page <span class="pg" data-to="hitbox"></span>). OFF is the default.</td></tr>
+	<tr><td>AUTOBOMB<small>OFF / ON</small></td><td>When you are hit while you have a bomb, it goes off automatically.</td></tr>
+	<tr><td>FIXED RANK<small>OFF / ON</small></td><td>Locks the rank at its starting value.</td></tr>
+	<tr><td>FEWER BULLETS<small>OFF / ON</small></td><td>Halves the enemy bullets.</td></tr>
+	<tr><td>BULLET SPEED<small>50% – 150%</small></td><td>Speed of the enemy bullets, in steps of 10%. 100% is normal.</td></tr>
+	<tr><td>ITEM FALL SPEED<small>50% – 150%</small></td><td>How fast items fall, in steps of 10%. 100% is normal.</td></tr>
+	<tr><td>ITEM MAGNETISM<small>OFF / ON</small></td><td>Pulls the items to your ship.</td></tr>
+	<tr><td>MAGNET RANGE<small>CLOSE / FULL</small></td><td>How far the magnet reaches: CLOSE is the normal range, FULL covers the whole screen.</td></tr>
+	<tr><td>MEDAL PENALTY<small>DEFAULT / 3 DOWN / 5 DOWN</small></td><td>How many medal steps you lose when a medal falls off the screen. DEFAULT is the normal rule.</td></tr>
+	<tr><td>CHAIN DECAY<small>OFF / SLOW / FAST</small></td><td>CHASE! only. SLOW runs the chain timer at half speed, FAST at double speed. OFF is normal (page <span class="pg" data-to="chain"></span>).</td></tr>
+	<tr><td>HITBOX SIZE<small>25% – 300%</small></td><td>Size of your ship’s hitbox, in steps of 25%. 100% is normal. It applies in every run.</td></tr>
+	</tbody>
+</table>
+<p>Each row’s help line explains it on the screen. The cheats are the only way to change the game’s rules here: the secret commands, CONTROLS and the screen and sound settings do not make a run invalid.</p>
 <div class="clear"></div>
 <h2 id="language">LANGUAGE</h2>
 <div class="row c r3 sm2" style="float:right;margin:0 0 1mm 3mm;width:46%">
@@ -620,7 +658,7 @@
 <section class="s-menus newpage">
 <h1 id="pause" class="first">Pausing</h1>
 <figure class="fr w48"><img class="shot" src="art/pause.png" alt=""><figcaption>The pause menu.</figcaption></figure>
-<p>Press <span class="b bk">BACK</span> during a stage to pause the game and open the pause menu. The music pauses too. Press up and down to choose a row and <span class="b a">A</span> to select it, or <span class="b bb">B</span> / <span class="b bk">BACK</span> to resume. (During training, this is the TRAINING PAUSE menu instead: page <span class="pg" data-to="playeredit"></span>.)</p>
+<p>Press <span class="b bk">BACK</span> during a stage to pause the game and open the pause menu. The music pauses too. Press up and down to choose a row and <span class="b a">A</span> to select it, or <span class="b bb">B</span> / <span class="b bk">BACK</span> to resume. (During training, this is the TRAINING PAUSE menu instead: page <span class="pg" data-to="trainpause"></span>.)</p>
 <div class="clear"></div>
 <table class="menu long">
 	<tbody>
@@ -629,7 +667,7 @@
 	<tr><td>FULL RESTART</td><td>Start again from stage 1 with the same team. Asks for confirmation.</td></tr>
 	<tr><td>SAVE STATE</td><td>Open the save state page (page <span class="pg" data-to="states"></span>). Saving a state makes your score invalid.</td></tr>
 		<tr><td>LOAD STATE</td><td>Open the load state page (page <span class="pg" data-to="states"></span>). Loading a state makes your score invalid.</td></tr>
-	<tr><td>OPTIONS</td><td>Open OPTIONS (without the DEBUG MENU) (page <span class="pg" data-to="options"></span>).</td></tr>
+	<tr><td>OPTIONS</td><td>Open OPTIONS (without OTHER SETTINGS and CHEATS) (page <span class="pg" data-to="options"></span>).</td></tr>
 		<tr><td>QUIT TO TITLE</td><td>End the run, after confirmation. No name entry, and no replay is saved.</td></tr>
 	</tbody>
 </table>
@@ -661,6 +699,7 @@
 	<tr><td>SAVE STATE or LOAD STATE during a run</td><td>Invalid</td><td>No initials, so no ranking entry. No replay.</td></tr>
 	<tr><td>RESTART STAGE after stage 1</td><td>Invalid</td><td>No initials, so no ranking entry. No replay.</td></tr>
 	<tr><td>TRAINING</td><td>Invalid</td><td>Never entered, no replay.</td></tr>
+		<tr><td>A cheat is on (OPTIONS &gt; CHEATS)</td><td>Invalid</td><td>No initials, so no ranking entry. No replay, no save or load state, and no BATTLE HISTORY count.</td></tr>
 	<tr><td>RESTART STAGE on stage 1</td><td>Unchanged</td><td>A new replay starts from the beginning of the stage.</td></tr>
 	<tr><td>FULL RESTART</td><td>New run</td><td>Valid again. A new replay starts.</td></tr>
 	<tr><td>QUIT TO TITLE</td><td>Unchanged</td><td>No name entry. No replay.</td></tr>
@@ -676,6 +715,7 @@
 <p>SAVE STATE (in the pause menu) and LOAD STATE (in the pause menu and the title menu) open a page of slots: <b>ten for each MODE</b>, CHASE! and ORIGINAL. Each slot shows the stage and score when it was saved, and the selected slot shows a small picture of that moment.</p>
 <h3>SAVE STATE</h3><p>Available during a run. Choose a slot and press <span class="b a">A</span> to save. If the slot is already in use, you are asked before it is overwritten.</p>
 <h3>LOAD STATE</h3><p>Press left and right to see the other MODE’s slots. Press <span class="b a">A</span> to load a state (after confirmation); loading a state from the other MODE switches to that game. Press <span class="b x">X</span> to delete a state (after confirmation).</p>
+<p>While any cheat is on, SAVE STATE is refused during a run, and LOAD STATE is refused at all (the screen says NOT WITH CHEATS ON).</p>
 <p>After loading, the game waits in the pause menu: choose RESUME to carry on. Saving or loading a state makes your score invalid: no initials, so no ranking entry, and no replay (page <span class="pg" data-to="valid"></span>).</p>
 <div class="clear"></div>
 <div class="note"><span class="lbl">NOTE</span><p>High scores are not part of a save state. Loading an old state never brings back old high scores.</p></div>
@@ -697,6 +737,42 @@
 <p>A replay remembers the settings it was recorded with (button layout, DIP switches, secret commands and LANGUAGE), so it always plays back the same way, whatever your current settings are. Menus opened during the run, such as OPTIONS or the pause menu, are not recorded.</p>
 <p>Replays are stored as files next to the .xex: <span class="file">batrider360_replay_01.bin</span> to <span class="file">_30.bin</span>.</p>
 
+<h1 id="history" style="margin-top:7mm">Battle history</h1>
+<p class="lead">BATTLE HISTORY adds up everything you have done in each game.</p>
+<p>BATTLE HISTORY on the title menu has a record for ARCADE and one for CHASE!. Press <span class="b x">X</span> to switch between them. It has four pages: press <span class="b lb">LB</span> / <span class="b rb">RB</span> (or left and right) to turn them. <span class="b bb">B</span> or <span class="b bk">BACK</span> returns to the title menu.</p>
+<p>Only valid runs count. A run with a cheat, a continue, a LOAD STATE, a TRAINING run or a replay is not counted (page <span class="pg" data-to="valid"></span>). The totals are saved between sessions.</p>
+<table class="menu long">
+	<tbody>
+	<tr><td>GAME RUNTIME</td><td>Time the game has been running, in hours, minutes and seconds.</td></tr>
+	<tr><td>PLAY TIME</td><td>Time spent in counted runs.</td></tr>
+	<tr><td>RUNS</td><td>Counted runs.</td></tr>
+	<tr><td>CLEARS</td><td>Counted runs that reached the ending.</td></tr>
+	<tr><td>TOTAL SCORE</td><td>The final scores of all counted runs added together.</td></tr>
+	<tr><td>EXTENDS</td><td>Extends won from the score.</td></tr>
+	<tr><td>SHOTS FIRED</td><td>Shots fired.</td></tr>
+	<tr><td>BOMBS USED</td><td>Bombs you set off.</td></tr>
+	<tr><td>DEATHS</td><td>Riders shot down.</td></tr>
+	<tr><td>BOSSES DESTROYED</td><td>Bosses defeated.</td></tr>
+	</tbody>
+</table>
+<p>Page 2 counts the items you collected: MEDALS, the medals of the top value (10000 MEDALS) and those of the top value that fell off the screen (10000 MEDALS MISSED), the small and large SHOT POWER and BOMBS items (FULL BOMBS is the large one), OPTIONS, and SPECIAL EXTENDS (the extra riders from 1UP items). On CHASE! there is also X8 KILLS: the enemies and boss parts you destroyed while the multiplier was x8 (page <span class="pg" data-to="chain"></span>).</p>
+<p>Pages 3 and 4 list the riders: nine on each page. CHOSEN is how often a rider was picked in a counted run, and CLEARS how often a run with that rider reached the ending.</p>
+<div class="clear"></div>
+
+<h1 id="website" style="margin-top:7mm">The website</h1>
+<p class="lead">The official Batrider website, inside the game.</p>
+<p>WEBSITE on the title menu opens the official Batrider site, in Japanese and in English, with its art gallery. The English pages have English translations, credited as in the game. The WEBSITE needs <span class="file">batrider360_web.bin</span> beside the .xex; without it the row is greyed out.</p>
+<table class="plain">
+	<tbody>
+	<tr><td style="width:36%"><span class="b dp">✚</span> up / down, or the left stick</td><td>Move between the links and scroll the page. In the gallery, the stick pans the picture.</td></tr>
+	<tr><td><span class="b a">A</span></td><td>Open the selected link. In the gallery, change the zoom (three sizes).</td></tr>
+	<tr><td><span class="b bb">B</span> or <span class="b bk">BACK</span></td><td>Go back to the page you came from, or leave the gallery.</td></tr>
+	<tr><td><span class="b x">X</span></td><td>Switch between Japanese and English.</td></tr>
+	<tr><td><span class="b lb">LB</span> / <span class="b rb">RB</span></td><td>Scroll one page up / down. In the gallery, the previous / next picture.</td></tr>
+	</tbody>
+</table>
+<p>When ROTATION is LEFT or RIGHT, the page fills the width of the TV and scrolls.</p>
+
 <h1 id="manualpage" style="margin-top:7mm">Reading this manual on the screen</h1>
 <p>OPTIONS &gt; <b>MANUAL</b> shows this manual in the language set by LANGUAGE: two pages side by side with ROTATION OFF, or one page at a time on a rotated display (LEFT or RIGHT).</p>
 <table class="plain">
@@ -713,7 +789,7 @@
 <section class="s-host newpage tight" style="page:gad">
 <h1 id="gadgets" class="first">The gadgets</h1>
 <p class="lead">A vertical game on a widescreen TV leaves empty space on both sides. This version fills that space with information panels that update as you play.</p>
-<p>The gadgets show information the arcade game tracks but never displays: the rank, the next items to drop, the conditions for the secret bosses, and more. In the attract screens and the demo, the panels show zeros or dashes. They are based on <b>Baffo’s Batrider layout for MAME</b> (version 0.4: design by baf, Lua by Olifante &amp; DUBS, rank start bar by Miquel), with new panels for CHASE! drawn in the same style. Turn them off in OPTIONS &gt; <b>GADGETS</b>, or choose which panels show (page <span class="pg" data-to="gadgetpanels"></span>). They are also hidden on a 4:3 screen and when PICTURE SIZE is CUSTOM.</p>
+<p>The gadgets show information the arcade game tracks but never displays: the rank, the next items to drop, the conditions for the secret bosses, and more. In the attract screens and the demo, the panels show zeros or dashes. They are based on <b>Baffo’s Batrider layout for MAME</b> (version 0.4: design by baf, Lua by Olifante &amp; DUBS, rank start bar by Miquel), with new panels for CHASE! drawn in the same style. Turn them off in OPTIONS &gt; <b>GADGETS</b>, or choose which panels show (page <span class="pg" data-to="gadgetpanels"></span>). With ROTATION OFF, a 4:3 screen uses the gadgets’ own 4:3 layouts (page <span class="pg" data-to="gad43"></span>). On a 4:3 screen with ROTATION LEFT or RIGHT they are hidden, and they are hidden whenever PICTURE SIZE is CUSTOM.</p>
 <figure><div class="slot" data-file="work/gadgets_yoko_chase.png" data-ar="16/9" data-label="ROTATION OFF, CHASE!"></div><figcaption><b>ROTATION OFF, a CHASE! run.</b> Left of the game: the rider panels, STATUS, WEAPON and the CHASE! panels at the bottom. Right: the rank, items, medals, boss information, secret bosses and stage scores.</figcaption></figure>
 <h2>Left side</h2>
 <table class="menu">
@@ -722,8 +798,8 @@
 		<tr><td>CONTROLLER</td><td>The upright <b>input display</b>: the stick (top) and the buttons (bottom), lit as you press them. This panel is taller than before.</td></tr>
 		<tr><td>SHOT CHARGE</td><td>The shot charge bar.</td></tr>
 	<tr><td>STATUS</td><td>The course, the number of enemies and bullets on the screen, Extend (the next score extend; in CHASE!, the next CHASE! extend), and Sp.Extend. Sp.Extend counts missed extend (1UP) items and missed large bomb items, each shown as n/3. At 3, the game gives the secret extend.</td></tr>
-	<tr><td>WEAPON</td><td>Shot level, number of options, their formation (Battle Garegga guest riders only: STANDARD (STD), BACK, FRONT, CIRCLE, CONTROL, or SPECIAL for the secret formations), bombs in stock, and the Sp.Power and Sp.Option marks.</td></tr>
-		<tr><td>BOMB</td><td>A gauge, and the bomb’s length in frames while a bomb runs (the last bomb’s length otherwise).</td></tr>
+	<tr><td>WEAPON</td><td>Shot level, number of options, their formation (Battle Garegga guest riders only: STANDARD (STD), BACK, FRONT, CIRCLE, CONTROL, or SPECIAL for the secret formations), bombs in stock, and the Sp.Power and Sp.Option marks (these clear when you lose a rider).</td></tr>
+		<tr><td>BOMB</td><td>A gauge with the bomb’s countdown in frames (F) while a bomb runs; the last bomb’s length otherwise.</td></tr>
 	<tr><td>MUSIC</td><td>The tune now playing, with its title from the game’s sound test and its composer. The BGM strip is at the bottom left.</td></tr>
 	</tbody>
 </table>
@@ -741,7 +817,7 @@
 	<tr><td>ITEM DROPS</td><td>The next six items in the drop order (page <span class="pg" data-to="fly"></span>).</td></tr>
 	<tr><td>ITEM COUNT</td><td>How many of each item have dropped so far. A count turns red when it reaches its limit.</td></tr>
 	<tr><td>MEDAL</td><td>The number of medals dropped, and the next medal’s picture and value.</td></tr>
-	<tr><td>BOSS INFO</td><td>The boss’s remaining hit points, and its time in seconds. The time counts down for every boss, BLACK HEART included.</td></tr>
+	<tr><td>BOSS INFO</td><td>The boss’s remaining hit points, and its time in seconds. The time counts down for BASHI mk2, HAYATE, TSUMUJI, B.HEART, GOB-ROBO and BAZZCOK as well as the bosses shown before. In DEVIATE’s last phase the time is an estimate, not an exact count.</td></tr>
 	<tr><td>SECRET BOSSES</td><td>The twelve conditions for meeting the secret bosses: an empty box while a condition is still possible, a check mark when it has been met, and a minus when it can no longer be met.</td></tr>
 	<tr><td>STAGES</td><td>Your score in each stage, in the order you played them, and the TOTAL. Shown in red when the score is invalid (page <span class="pg" data-to="valid"></span>).</td></tr>
 	</tbody>
@@ -753,15 +829,25 @@
 	<figure style="flex:0 0 13.3%"><div class="slot" data-file="work/gadgets_tate_chase.png" data-ar="9/16" data-label="ROTATION LEFT / RIGHT, CHASE!"></div><figcaption><b>Rotated.</b></figcaption></figure>
 </div>
 <p>On a rotated display, the gadgets sit above and below the game, without SECRET BOSSES and STAGES.</p>
+<h2 id="gad43">The 4:3 and CO-OP layouts</h2>
+<p>With ROTATION OFF, a 4:3 screen shows the gadgets on the 4:3 picture: the game stays on the left and the panels on the right. ORIGINAL and CHASE! each have their own 4:3 layout.</p>
+<div class="row" style="justify-content:center">
+	<figure style="flex:0 0 47%"><div class="slot" data-file="work/t37/g2/gad_43_chase.png" data-ar="16/9" data-label="4:3, CHASE!"></div><figcaption><b>4:3, CHASE!</b></figcaption></figure>
+	<figure style="flex:0 0 47%"><div class="slot" data-file="work/t37/g2/gad_43_original.png" data-ar="16/9" data-label="4:3, ORIGINAL"></div><figcaption><b>4:3, ORIGINAL</b></figcaption></figure>
+</div>
+<p><b>CO-OP</b>: when player 2 joins, the gadgets change to a CO-OP layout by themselves, in 16:9 or 4:3, for ORIGINAL only. The panels that belong to each player are drawn once for each player; the medal level and ITEM COUNT panels are shared by both players.</p>
+<div class="row" style="justify-content:center">
+	<figure style="flex:0 0 47%"><div class="slot" data-file="work/t37/g2/gad_coop_169.png" data-ar="16/9" data-label="CO-OP 16:9"></div><figcaption><b>CO-OP, 16:9</b></figcaption></figure>
+	<figure style="flex:0 0 47%"><div class="slot" data-file="work/t37/g2/gad_coop_43.png" data-ar="16/9" data-label="CO-OP 4:3"></div><figcaption><b>CO-OP, 4:3</b></figcaption></figure>
+</div>
 <h2 id="gadgetpanels">Choosing panels</h2>
-<p>Press <span class="b a">A</span> on the GADGETS row in OPTIONS to open the GADGETS page. Its first row is the master GADGETS ON / OFF. Below it, each panel has its own ON / OFF row. ALL ON turns every panel on at once.</p>
+<p>Press <span class="b a">A</span> on the GADGETS row in OPTIONS to open the GADGETS page. Its first row is the master GADGETS ON / OFF. Below it, each panel has its own ON / OFF row.</p>
 <figure class="fr w28"><img class="shot" src="art/gadgets_page.png" alt=""><figcaption>The GADGETS page.</figcaption></figure>
 <table class="plain">
 	<tbody>
 	<tr><td style="width:40%">GADGETS</td><td>ON / OFF for all the panels.</td></tr>
 	<tr><td>CURRENT PLAYER, CONTROLLER, SHOT CHARGE, STATUS, WEAPON, MUSIC, RANK BAR, ITEM DROPS, ITEM COUNT, MEDAL, BOSS INFO, SECRET BOSSES, STAGES, CHASE!</td><td>ON / OFF for each panel.</td></tr>
-	<tr><td>ALL ON</td><td>Turns every panel on.</td></tr>
-	</tbody>
+		</tbody>
 </table>
 </section>
 
@@ -773,7 +859,8 @@
 <table>
 	<thead><tr><th style="width:62%">What is saved</th><th>When</th></tr></thead>
 	<tbody>
-	<tr><td style="font-weight:400">Screen and sound settings, GADGETS and its panels, LOW LATENCY, STICK DEADZONE, LANGUAGE, HITBOX and MODE (<span class="file">batrider360_host.txt</span>)</td><td>When you leave a page or menu after changing something</td></tr>
+	<tr><td style="font-weight:400">Screen and sound settings, GADGETS and its panels, LOW LATENCY, CONTINUES, STAFF ROLL, FPS COUNTER, STICK DEADZONE, LANGUAGE and MODE (<span class="file">batrider360_host.txt</span>)</td><td>When you leave a page or menu after changing something</td></tr>
+		<tr><td style="font-weight:400">BATTLE HISTORY totals for ARCADE and CHASE! (<span class="file">batrider360_history_arcade.bin</span>, <span class="file">_chase.bin</span>)</td><td>After a counted run, and when you initialize one (page <span class="pg" data-to="history"></span>)</td></tr>
 	<tr><td style="font-weight:400">CONTROLS, SECRET COMMANDS, DIP switches and the sound test numbers (<span class="file">batrider360_options.txt</span>)</td><td>Same as above</td></tr>
 	<tr><td style="font-weight:400">High score tables for CHASE! and ORIGINAL (ADVANCE SPECIAL scores go in the ORIGINAL tables), top five of each (<span class="file">batrider360_rankings_chase.bin</span>, <span class="file">_original.bin</span>)</td><td>When they change</td></tr>
 	<tr><td style="font-weight:400">Save states, ten for each MODE (<span class="file">batrider360_state_c01</span> … <span class="file">_c10</span> and <span class="file">_o01</span> … <span class="file">_o10</span>)</td><td>When you save or delete one (page <span class="pg" data-to="states"></span>)</td></tr>
@@ -781,14 +868,14 @@
 	<tr><td style="font-weight:400">Menu sounds, created from the ROM set (<span class="file">batrider360_menusnd.bin</span>)</td><td>The first time you start the game</td></tr>
 	</tbody>
 </table>
-<p>TRAINING settings are not saved: they last until you quit the game. No log file is written. For a test report, put an empty file named <span class="file">batrider360_log_on.txt</span> next to <span class="file">batrider360.xex</span>, and the game writes its log, <span class="file">batrider360.log</span>.</p>
+<p>TRAINING settings and CHEATS are not saved: they last until you quit the game. No log file is written. For a test report, put an empty file named <span class="file">batrider360_log_on.txt</span> next to <span class="file">batrider360.xex</span>, and the game writes its log, <span class="file">batrider360.log</span>.</p>
 <div class="note"><span class="lbl">NOTE</span><p>Your files stay with the game: copy the whole folder and your scores and settings come with it. Delete them and the game starts fresh. The folder must be on a drive the console can write to.</p></div>
-<p>One file is not created by the game: <span class="file">batrider360_manual.bin</span>, which contains the on-screen manual. It comes with the release; keep it in the same folder as <span class="file">batrider360.xex</span>.</p>
+<p>Two files are not created by the game: <span class="file">batrider360_manual.bin</span>, which contains the on-screen manual, and <span class="file">batrider360_web.bin</span>, which holds the WEBSITE. They come with the release; keep them in the same folder as <span class="file">batrider360.xex</span>.</p>
 <h2>When high scores are saved</h2>
 <p>A score is saved to the high score table <b>after you finish entering your name</b>, not while you are still playing. If you quit or switch off during name entry, that score is lost.</p>
 <p>CHASE! has its own high score tables, one per course. ORIGINAL and ADVANCE SPECIAL share the ORIGINAL tables, so CHASE! scores and original game scores are never mixed. See page <span class="pg" data-to="valid"></span> for which runs are entered.</p>
 <h2>Starting fresh</h2>
-<p>In the DEBUG MENU, <b>INITIALIZE RANKINGS</b> erases the high scores of one MODE or both, and <b>DEFAULT SETTINGS</b> resets all options. Both ask for confirmation first (page <span class="pg" data-to="debug"></span>).</p>
+<p>In OTHER SETTINGS, <b>INITIALIZE RANKINGS</b> erases the high scores of one game, and <b>INITIALIZE HISTORY</b> erases its BATTLE HISTORY. Both ask for confirmation first, and each one covers only the game you choose (page <span class="pg" data-to="other"></span>).</p>
 </section>
 
 <section class="s-ref newpage">
@@ -799,31 +886,33 @@
 	<tr><td>The screen stays dark red after starting</td><td>The ROM set was not found. Put MAME’s merged <span class="file">batrider.zip</span> in the same folder as <span class="file">batrider360.xex</span>. Press BACK to return to the dashboard.</td></tr>
 	<tr><td>The game is lying on its side</td><td>ROTATION in GENERAL SCREEN is set to LEFT or RIGHT, which is for a display turned on its side. For a normal TV, set it to OFF (page <span class="pg" data-to="screen"></span>).</td></tr>
 	<tr><td>There are panels on both sides of the game</td><td>Those are the gadgets (page <span class="pg" data-to="gadgets"></span>). Set OPTIONS &gt; GADGETS to OFF to hide them.</td></tr>
-	<tr><td>The gadgets don’t appear</td><td>They need GADGETS ON (OPTIONS &gt; GADGETS), a 16:9 screen (ASPECT RATIO) and PICTURE SIZE set to INTEGER or FULL. When the gadgets are on but cannot show, a dim line under the GADGETS row’s help in OPTIONS says why.</td></tr>
-	<tr><td>A line tears across the picture</td><td>That is LOW LATENCY, which is ON by default. Set it to OFF in OPTIONS for a steady picture, with up to two frames more input lag.</td></tr>
+	<tr><td>The gadgets don’t appear</td><td>They need GADGETS ON (OPTIONS &gt; GADGETS), PICTURE SIZE set to INTEGER or FULL. On a 4:3 screen they also need ROTATION OFF. When the gadgets are on but cannot show, a dim line under the GADGETS row’s help in OPTIONS says why.</td></tr>
+	<tr><td>A line tears across the picture</td><td>That is LOW LATENCY, which is ON by default. Set it to OFF in OPTIONS &gt; OTHER SETTINGS for a steady picture, with up to two frames more input lag.</td></tr>
 		<tr><td>The ship drifts, or the stick is slow to respond</td><td>Set STICK DEADZONE in CONTROLS (page <span class="pg" data-to="ctlpage"></span>): higher if the stick drifts when you let go, lower if it responds late to small movements.</td></tr>
 		<tr><td>The picture is too small, too large or off-centre</td><td>In GENERAL SCREEN, set PICTURE SIZE to FULL, or press <span class="b a">A</span> on each CUSTOM row to reset it (page <span class="pg" data-to="genscreen"></span>).</td></tr>
 	<tr><td>Settings or scores are not saved</td><td>The game saves its files next to the .xex, so the folder must be on a drive the console can write to (page <span class="pg" data-to="keeps"></span>).</td></tr>
 	<tr><td>The score at the top or the TIME on the selection screens is cut off</td><td>Your TV is cropping the edges of the picture (overscan). Set the TV to show the whole picture; this setting is often called Just Scan, Full Pixel or Screen Fit.</td></tr>
 	<tr><td>There is no INSERT COIN on the title screen</td><td>That is normal: both games are set to free play.</td></tr>
 	<tr><td>START does nothing on the title screen</td><td>Wait until the title has finished appearing; the menu responds once it is fully shown.</td></tr>
-	<tr><td>The game started playing by itself</td><td>That is the demo, which starts after about 30 seconds on the title menu without input. Press START. The demo can be turned off in the DEBUG MENU (page <span class="pg" data-to="debug"></span>); the change takes effect at the next power-on.</td></tr>
+	<tr><td>The game started playing by itself</td><td>That is the demo, which starts after about 30 seconds on the title menu without input. Press START. The demo can be turned off in OPTIONS &gt; OTHER SETTINGS (page <span class="pg" data-to="other"></span>); the change takes effect at the next power-on.</td></tr>
 	<tr><td>START doesn’t pause the game</td><td>During play, START is the arcade game’s own button, used for the secret commands. Press BACK to pause.</td></tr>
 	<tr><td>The bullets are a different colour, or numbers scroll down the left of the screen</td><td>A secret command is on. Hold START and press the same direction or button during play, or set it back to DEFAULT / OFF in OPTIONS (page <span class="pg" data-to="commands"></span>).</td></tr>
 	<tr><td>SPECIAL didn’t set off a Chase Break</td><td>You need x4 or higher (the amber C) and something on screen to convert: bullets or small enemies. It also can’t be used during the five seconds after the previous one.</td></tr>
 	<tr><td>A button does nothing during play</td><td>It is set to OFF or to another job in CONTROLS. Choose DEFAULTS to restore the original layout (page <span class="pg" data-to="ctlpage"></span>).</td></tr>
-	<tr><td>My score is red</td><td>The run used a continue, a save state, a load, a RESTART STAGE after stage 1, or changed DIP switches. A TRAINING run is also red (page <span class="pg" data-to="valid"></span>).</td></tr>
-	<tr><td>I couldn’t enter my name</td><td>You continued, saved or loaded a state, restarted after stage 1, quit to the title, or it was a training run (page <span class="pg" data-to="valid"></span>).</td></tr>
+	<tr><td>My score is red</td><td>The run used a continue, a save state, a load, a RESTART STAGE after stage 1, a cheat, or changed DIP switches. A TRAINING run is also red (page <span class="pg" data-to="valid"></span>).</td></tr>
+	<tr><td>I couldn’t enter my name</td><td>You continued, saved or loaded a state, restarted after stage 1, used a cheat, quit to the title, or it was a training run (page <span class="pg" data-to="valid"></span>).</td></tr>
 	<tr><td>START RUN plays the other game</td><td>START RUN plays the game set by MODE on the PLAY page: CHASE! or ORIGINAL (page <span class="pg" data-to="mode"></span>).</td></tr>
 	<tr><td>My high scores are gone</td><td>Each MODE has its own high score tables. Check that MODE is set to the game you played.</td></tr>
 	<tr><td>The selection screens are in Japanese</td><td>OPTIONS &gt; LANGUAGE is set to JAPANESE. Change it to ENGLISH outside a run.</td></tr>
 	<tr><td>LANGUAGE, SHOT RATE or the sound tests can’t be changed</td><td>They can only be changed outside a run. Use OPTIONS from the title menu.</td></tr>
-	<tr><td>There is no DEBUG MENU</td><td>It is only available in OPTIONS from the title menu, not from the pause menu.</td></tr>
+	<tr><td>OTHER SETTINGS or CHEATS is missing from OPTIONS</td><td>They are only available in OPTIONS from the title menu, not from the pause menu or during a run.</td></tr>
+		<tr><td>The WEBSITE row is greyed out</td><td>Put <span class="file">batrider360_web.bin</span> from the release in the same folder as <span class="file">batrider360.xex</span> (page <span class="pg" data-to="website"></span>).</td></tr>
+		<tr><td>My BATTLE HISTORY did not go up</td><td>Runs with a cheat, a continue, a LOAD STATE, a TRAINING run or a replay are not counted (page <span class="pg" data-to="history"></span>).</td></tr>
 	<tr><td>My chain broke even though I was shooting</td><td>Only kills (and hits on a boss) refill the timer. Shots that hit nothing don’t count.</td></tr>
 	<tr><td>MANUAL is greyed out</td><td>Put <span class="file">batrider360_manual.bin</span> from the release in the same folder as <span class="file">batrider360.xex</span>.</td></tr>
 	<tr><td>The game doesn’t move after loading a state</td><td>It is waiting in the pause menu. Choose RESUME (page <span class="pg" data-to="states"></span>).</td></tr>
-	<tr><td>A save state or replay won’t load</td><td>It was made with a different version of batrider360.</td></tr>
-	<tr><td>The game didn’t ask SAVE REPLAY?</td><td>Runs under ten seconds are not offered, and neither are runs that continued, used a save state, restarted after stage 1, were quit to the title, or were TRAINING runs (page <span class="pg" data-to="valid"></span>).</td></tr>
+	<tr><td>A save state or replay won’t load</td><td>It was made with a different version of batrider360. LOAD STATE is also refused while a cheat is on (page <span class="pg" data-to="states"></span>).</td></tr>
+	<tr><td>The game didn’t ask SAVE REPLAY?</td><td>Runs under ten seconds are not offered, and neither are runs that continued, used a save state, restarted after stage 1, were quit to the title, or used a cheat, or were TRAINING runs (page <span class="pg" data-to="valid"></span>).</td></tr>
 	<tr><td>An old replay has disappeared</td><td>Thirty replays are kept; when they are full, the oldest is replaced by the newest.</td></tr>
 	<tr><td>The picture is blurry, too dark or too bright</td><td>In GENERAL SCREEN, check FILTER (NEAREST gives sharp pixels), SCREEN COLOR (STANDARD is the normal look) and BRIGHTNESS (100% is the original).</td></tr>
 	<tr><td>How do I get back to the dashboard?</td><td>Choose EXIT, the last row of the title menu.</td></tr>
@@ -835,7 +924,7 @@
 <div class="credits">
 	<div><div class="k">Original game</div><div class="v">ARMED POLICE BATRIDER<br>© 1998 RAIZING / 8ing CO., LTD.</div></div>
 	<div><div class="k">CHASE! arrangement</div><div class="v">COIN-OP GAME STUDIO</div></div>
-	<div><div class="k">Xbox 360 version 0.28</div><div class="v">Unofficial; made with Claude for personal use</div></div>
+	<div><div class="k">Xbox 360 version 0.37</div><div class="v">Unofficial; made with Claude for personal use</div></div>
 	<div><div class="k">Gadgets</div><div class="v">Based on Baffo’s Batrider layout for MAME, v0.4: design by baf, Lua by Olifante &amp; DUBS, rank start bar by Miquel</div></div>
 	<div><div class="k">68000 emulation</div><div class="v">Musashi by Karl Stenerud (MIT license)</div></div>
 	<div><div class="k">Z80 emulation</div><div class="v">superzazu/z80 (MIT license)</div></div>
@@ -870,7 +959,7 @@
 		</div>
 	</div>
 	<div class="logos"><img class="coin" src="art/coinop.png" alt=""><img class="rz" src="art/raizing_8ing.png" alt=""></div>
-	<div class="legal">ARMED POLICE BATRIDER © 1998 RAIZING / 8ing CO., LTD.  CHASE! arranged by COIN-OP GAME STUDIO.  Xbox 360 version 0.28.  Unofficial and non-commercial; not licensed or endorsed by the owners of the game or of the system. Xbox 360 is a trademark of Microsoft. All trademarks are the property of their respective owners.</div>
+	<div class="legal">ARMED POLICE BATRIDER © 1998 RAIZING / 8ing CO., LTD.  CHASE! arranged by COIN-OP GAME STUDIO.  Xbox 360 version 0.37.  Unofficial and non-commercial; not licensed or endorsed by the owners of the game or of the system. Xbox 360 is a trademark of Microsoft. All trademarks are the property of their respective owners.</div>
 </div>
 
 </body>

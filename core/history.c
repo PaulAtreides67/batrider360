@@ -92,6 +92,7 @@ static struct {
 	int lives_last;                /* H3: riders flying (+ CHASE! bank) at the last vblank */
 	int lives_seen;
 } sd[2];
+static int x8_on;                            /* test 37 (user): the last hist_vblank said CHASE! && in_run && eligible && run_live */
 static int death_pend;                       /* a hit seen; counted when a side's flags go to 0x80/0x81 (2 vblanks) */
 static int dead_last[2];
 static int death_miss_logged;                /* H3: log the miss warning at most once per run */
@@ -133,6 +134,7 @@ static void pack(int m, uint8_t *o)
 		put32(o + 104 + 4 * i, c->chosen[i]);
 		put32(o + 176 + 4 * i, c->rider_clears[i]);
 	}
+	put32(o + 248, c->x8);             /* test 37 (user): v4 */
 }
 
 static void unpack(int m, const uint8_t *p)
@@ -256,6 +258,7 @@ void hist_state_loaded(void)
 		sd[s].lives_seen = 0;      /* H3: relatch lives so a load does not count as gains */
 	}
 	memset(item_counted, 0, sizeof item_counted);
+	x8_on = 0;                     /* test 37 (user): no x8 kill counts until the next hist_vblank says so */
 	LOG("history: state loaded, edges relatched\n");
 }
 
@@ -321,6 +324,20 @@ void hist_ending_reached(void)
 	memset(pending_clear_riders, 0, sizeof pending_clear_riders);
 }
 
+/* test 37 (user): CHASE! kills at x8. The CHASE! program's chase_kill counted path (fe.c's hook at 0x1649A6) calls
+ * this once per counted kill whose multiplier (D1.w) is 8. Deduped kills, rest kills and boss hits never reach that
+ * hook. Counted only when the last hist_vblank said CHASE! && in_run && eligible && run_live (x8_on). The gate is
+ * dropped at a state load, so a load's frame never counts. */
+void hist_x8_kill(void)
+{
+	HistCounters *c = &rec[HIST_CHASE];
+	if (!x8_on)
+		return;
+	c->x8++;
+	dirty = 1;
+	LOG("history: CHASE! x8 kill: X8 KILLS %u (+1)\n", (unsigned)c->x8);
+}
+
 /* ---- the per-vblank detectors ---------------------------------------------------------------------------------- */
 /* boss main part (hp[0]) with HP > 0 seen, then HP 0 with the part still matched: one boss destroyed. Escapes
  * (timeout, leaving) do not drive HP to 0 (checked in the harness when a boss is reached). */
@@ -367,6 +384,7 @@ void hist_vblank(int in_run, int eligible, int mode)
 	elig_now = eligible != 0;
 	c->runtime++;
 	dirty = 1;
+	x8_on = (mode == HIST_CHASE && in_run && eligible && run_live) != 0;  /* test 37 (user): before the early returns */
 	if (!in_run)           /* run_live stays set: the game-over edge comes here, hist_run_end is the run's end */
 		return;
 	if (!run_live && !run_ended)
@@ -524,15 +542,20 @@ void hist_death(int side)
 void hist_init(int mode, const uint8_t *bytes, size_t len)
 {
 	uint32_t ver;
+	size_t need;
 	if (mode < 0 || mode >= HIST_MODES)
 		return;
 	memset(&rec[mode], 0, sizeof rec[mode]);
-	ver = (bytes && len >= HIST_BYTES) ? get32(bytes + 4) : 0;
-	if (!bytes || len < HIST_BYTES || get32(bytes) != HIST_MAGIC || (ver != 1 && ver != 2 && ver != HIST_VERSION) ||
+	/* test 37 (user): v4 is 252 bytes; v1..v3 files (248 bytes) load with x8 = 0 */
+	ver = (bytes && len >= HIST_BYTES_V3) ? get32(bytes + 4) : 0;
+	need = (ver == HIST_VERSION) ? HIST_BYTES : HIST_BYTES_V3;
+	if (!bytes || len < need || get32(bytes) != HIST_MAGIC || ver < 1 || ver > HIST_VERSION ||
 	    get32(bytes + 8) != (uint32_t)mode) {
 		LOG("history: %s: no usable file (zeros)\n", mode == HIST_CHASE ? "CHASE!" : "ARCADE");
 	} else {
 		unpack(mode, bytes);
+		if (ver == HIST_VERSION)
+			rec[mode].x8 = get32(bytes + 248); /* test 37 (user): v4 field; older files keep 0 */
 		if (ver == 1 || ver == 2) {
 			/* test 36 (user): v1/v2 extends, oneups, shots rules were wrong */
 			rec[mode].extends = 0;
@@ -643,6 +666,10 @@ int hist_page_rows(int mode, int page, char lab[][24], char val[][32], int max)
 		fmt_num(c->options, v, sizeof v); set_row(lab, val, n++, "OPTIONS", v, max);
 		fmt_num(c->oneups, v, sizeof v);
 		set_row(lab, val, n++, "SPECIAL EXTENDS", v, max);
+		if (mode == HIST_CHASE) { /* test 37 (user): CHASE! only */
+			fmt_num(c->x8, v, sizeof v);
+			set_row(lab, val, n++, "X8 KILLS", v, max);
+		}
 		return n < max ? n : max;
 	}
 	return 0;

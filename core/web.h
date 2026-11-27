@@ -13,6 +13,7 @@ enum {
 	WEB_W = 1280, WEB_H = 720,
 	WEB_DOCS = 50, WEB_PAGES = 13, WEB_GALLERY = 13,
 	WEB_HEAD_MAX = 64 * 1024,
+	WEB_VIEW_TILES = 12, /* test 37 (user): 5 rows x 2 cols + slack */
 };
 
 /* press bits */
@@ -29,7 +30,7 @@ enum {
 typedef struct { int dx, dy; unsigned press; } WebInput;
 typedef struct {
 	int doc, x, y;
-	struct { uint32_t off, len; int x, y; } tile[4];
+	struct { uint32_t off, len; int x, y; } tile[WEB_VIEW_TILES];
 	int ntile;
 	int sel;           /* 0 when none is visible */
 	int sx, sy, sw, sh; /* selected link's screen rect */
@@ -44,6 +45,8 @@ int web_ok(void);
 void web_open(int lang);
 int web_input(const WebInput *in); /* 0 when BACK with nothing left to go back to */
 void web_view(WebView *v);
+void web_set_view_h(int h); /* test 37 (user): visible window height in page px; >= WEB_H */
+int web_view_h(void);
 
 #ifdef __cplusplus
 }

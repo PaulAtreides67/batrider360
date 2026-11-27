@@ -2,12 +2,13 @@
  * CHASE! = the CHASE! program), read from game RAM through board.h only. No file I/O here: the caller (fe, B2) gives
  * and takes the record bytes (hist_get / hist_init) and saves them with plat.save / plat.load.
  *
- * Record (248 bytes, big-endian = the 360's PowerPC order; the PC harness writes the same bytes):
- *   u32 magic 'BRHS', u32 version (3), u32 mode (0 ARCADE, 1 CHASE!), u32 reserved (0),
+ * Record (252 bytes, big-endian = the 360's PowerPC order; the PC harness writes the same bytes):
+ *   u32 magic 'BRHS', u32 version (4), u32 mode (0 ARCADE, 1 CHASE!), u32 reserved (0),
  *   u64 runtime_frames, u64 playtime_frames, u64 total_score,
  *   u32 runs, clears, extends, shots, bombs, deaths, bosses, medals, medals_top, medals_top_lost,
  *   u32 p_small, p_big, b_small, b_big, options, oneups,
- *   u32 rider_chosen[18], rider_clears[18]
+ *   u32 rider_chosen[18], rider_clears[18],
+ *   u32 x8 (test 37 (user): CHASE! enemies destroyed at x8; v4 field at offset 248, record is 252 bytes)
  *
  * Gates: runtime every hist_vblank; playtime while in_run; the detectors and the pickup / death / medal / shot calls
  * count only while the last hist_vblank said in_run && eligible. Counters are added to the record of the mode the last
@@ -20,10 +21,11 @@
 
 enum {
 	HIST_ARCADE = 0, HIST_CHASE = 1, HIST_MODES = 2,
-	HIST_BYTES = 248,                 /* the record's size on disk */
+	HIST_BYTES = 252,                 /* the record's size on disk (test 37 (user): v4, was 248) */
+	HIST_BYTES_V3 = 248,              /* v1..v3 record size: no x8 field */
 	HIST_RIDERS = 18,                 /* rider ids 0..17 (fe.c tr_pilot_names) */
 	HIST_MAGIC = 0x42524853,          /* 'BRHS' */
-	HIST_VERSION = 3,                 /* v3: extends/oneups/shots rules fixed (v1/v2 load zeroed for those) */
+	HIST_VERSION = 4,                 /* v4: x8 kills (test 37 (user)); v3: extends/oneups/shots rules fixed (v1/v2 load zeroed for those) */
 };
 
 /* pickup kinds for hist_pickup (the routine that counts each) */
@@ -87,6 +89,10 @@ void hist_pickup(int kind, int side, uint32_t item);
 /* test 36 (user): shots fired in a volley (n shot objects allocated). */
 void hist_shot(int side, unsigned n);
 
+/* test 37 (user): a CHASE! kill at x8 (the CHASE! program's chase_kill hook, fe.c). Adds 1 to X8 KILLS when the last
+ * hist_vblank said CHASE! && in_run && eligible && run_live; otherwise nothing. */
+void hist_x8_kill(void);
+
 /* a medal lost (the miss routine 0x38410 at entry, before CLR.B MEDAL): counts medals_top_lost when MEDAL was the top
  * step (0x24). item as in hist_pickup; side -1 = the shared routine (any side in play). */
 void hist_medal_lost(int side, uint32_t item);
@@ -112,6 +118,7 @@ typedef struct {
 	uint32_t medals, medals_top, medals_top_lost;
 	uint32_t p_small, p_big, b_small, b_big, options, oneups;
 	uint32_t chosen[HIST_RIDERS], rider_clears[HIST_RIDERS];
+	uint32_t x8;                     /* test 37 (user): CHASE! kills at x8 */
 } HistCounters;
 void hist_counters(int mode, HistCounters *out);
 

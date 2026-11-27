@@ -146,16 +146,29 @@ void gadgets_special_taken(int pl, int option); /* test 34 (user): SPECIAL POWER
 
 /* ---- drawing (gadgets_draw.c) ---- */
 /* layouts: YOKO = 16:9 (CHASE! panels in a CHASE! credit), TATE, YOKO_ORIG (v0.20) = 16:9 in an ORIGINAL program: the
- * arcade layout (release/batrider_arcade_gadgets: Medal Lv. and Item Count where CHASE!'s panels are) */
-enum { GAD_YOKO, GAD_TATE, GAD_YOKO_ORIG, GAD_LAYOUTS };
+ * arcade layout (release/batrider_arcade_gadgets: Medal Lv. and Item Count where CHASE!'s panels are).
+ * test 37: 43 = 4:3 single with CHASE! panels (like YOKO), 43_ORIG = 4:3 single in an ORIGINAL program, COOP = 16:9 co-op
+ * (ORIGINAL only: both players' panels), COOP_43 = 4:3 co-op (ORIGINAL only). The 4:3 ones are 1280 x 720 canvases too:
+ * the picture is squeezed to 4:3 on the TV, so their text is drawn 4/3 wide (gadgets_draw.c tadv()). */
+enum { GAD_YOKO, GAD_TATE, GAD_YOKO_ORIG, GAD_43, GAD_43_ORIG, GAD_COOP, GAD_COOP_43, GAD_LAYOUTS };
 enum { GAD_YOKO_W = 1280, GAD_YOKO_H = 720, GAD_TATE_W = 720, GAD_TATE_H = 1280 };
 /* The game's rectangle in the canvas (drawn by the GPU, left alone here). */
 enum { GAD_YOKO_GX = 370, GAD_YOKO_GY = 0, GAD_YOKO_GW = 540, GAD_YOKO_GH = 720,
        GAD_TATE_GX = 0, GAD_TATE_GY = 160, GAD_TATE_GW = 720, GAD_TATE_GH = 960 };
+/* test 37: the game's rectangle per layout, canvas pixels: x, y, w, h (16:9 layouts x 370..909, 4:3 layouts x 0..719,
+ * full height; TATE as above) */
+extern const int16_t gad_game_rect[GAD_LAYOUTS][4];
+/* test 37: the layout for a game: tate -> TATE; co-op (ORIGINAL only) -> COOP / COOP_43; else 16:9 or 4:3 single, with
+ * CHASE! panels (43, YOKO) or in an ORIGINAL program (43_ORIG, YOKO_ORIG). */
+int gadgets_layout(int tate, int wide, int orig, int coop);
 
-int gadgets_init(void);                /* unpack the baked art; 0 = ok */
-/* canvas 0xAARRGGBB, viewer-upright, GAD_TATE_W x H for GAD_TATE, GAD_YOKO_W x H otherwise (screen = a layout); chase = show the CHASE! panels;
- * glyphs = br_text_glyphs() (the board's font, cached on the first call that has it). */
+int gadgets_init(void);                /* unpack the baked art; 0 = ok, else < 0 (malloc of the canvases failed: test 37). The three
+                                          old layouts are made here; the four new ones on their first use (gadgets_draw) */
+/* test 37 fix round 1: the log for a layout that cannot be made (out of memory or bad art); it is drawn blank, logged once */
+void gadgets_set_log(void (*fn)(const char *fmt, ...));
+/* canvas 0xAARRGGBB, viewer-upright, GAD_TATE_W x H for GAD_TATE, else GAD_YOKO_W x H (screen = a layout); chase = show
+ * the CHASE! panels; glyphs = br_text_glyphs() (the board's font, cached on the first call that has it).
+ * test 37: a co-op layout draws both players from g->p[0] (the _P1 rects) and g->p[1] (the _P2 rects). */
 /* test 21: mask = GAD_P_ bits of the panels to draw; a panel not in it shows the wallpaper (GAD_P_ALL = all) */
 enum {
 	GAD_P_PLAYER = 1 << 0, GAD_P_CONTROLLER = 1 << 1, GAD_P_CHARGE = 1 << 2, GAD_P_STATUS = 1 << 3,

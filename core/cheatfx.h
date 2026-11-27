@@ -12,10 +12,12 @@ typedef struct {
 	int range;       /* 0 close, 1 full (not a cheat alone) */
 	int penalty;     /* 0 default, 5 = 5 down, 3 = 3 down */
 	int hitbox_pct;  /* 100 off: player hitbox size percent (25..300 step 25) */
+	int chain_decay; /* test 37 (user): 0 off, 1 slow, 2 fast (CHASE! chain timer speed) */
 } CheatFx;
 
 void cheatfx_reset(void);
-void cheatfx_after_frame(const CheatFx *c);
+/* test 37 (user): chase=1 when a CHASE! credit is in play */
+void cheatfx_after_frame(const CheatFx *c, int chase);
 /* B5: medal penalty hook helper. Returns 1 if it handled the miss (wrote MEDAL and
  * logged), 0 to run the original clr.b. penalty is 0/3/5. */
 int cheatfx_medal_miss(int penalty);
