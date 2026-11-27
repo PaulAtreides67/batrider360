@@ -28,7 +28,7 @@ static uint32_t *wall[GAD_LAYOUTS];
 static uint32_t *chase_layer[GAD_LAYOUTS]; /* the CHASE! frames' layer, its box's size */
 static uint8_t made[GAD_LAYOUTS];          /* 0 = not made yet, 1 = ready, 2 = failed (logged once, drawn blank) */
 static uint8_t titles_in[GAD_LAYOUTS];     /* the layout's titles are in its canvas (once the font is there) */
-static void (*gad_logf)(const char *fmt, ...); /* test 37 (user): renamed from logf (the C library's logf() clashes on the xsdk compiler) */
+void (*gad_logf)(const char *fmt, ...); /* test 37 (user): renamed from logf (the C library's logf() clashes on the xsdk compiler); test 40 (user): used by gadgets.c bomb log */
 static int inited, titled;
 static unsigned frame_n;
 static int g43;                             /* test 37: the text being drawn is a 4:3 one, stretched */

@@ -2459,21 +2459,27 @@ static void tr_frame(void)
 		tr_custom_team();
 	/* (TEAM SAME puts back a flying rider's struct: no 0x8E then, the first start is TR_FIRST_LATE frames into play) */
 	if ((f == 0x8E && tr_rider != 0x8E && in_play) || (!tr_started && (f & 0x80) && tr_play_t == TR_FIRST_LATE)) {
+		/* test 40 (user): respawns must give the game's own (1 bomb + 20 fragments), not PLAYER EDIT's.
+		 * compute first = !tr_started before it is set below; only the FIRST start of a run writes
+		 * PL_BOMBS / PL_GAUGE / PL_REPAINT |= 0xC0. FORMATION (guest's PL_FORM) stays every start. */
+		const int first = !tr_started;
 		/* (test 18: SHOT POWER at the first start only, also h_power's; TEAM SAME's put-back struct skips 0xD42) */
-		if (!tr_started) {
+		if (first) {
 			br_wr8(P1 + PL_SHOT, (uint8_t)(tr.shot - 1));
 			br_wr8(P1 + PL_SHOTP, 0);
 			if (f != 0x8E)
 				tr_powered = 1;     /* (TEAM SAME: no rider start ran; its later ones are the game's) */
 		}
-		br_wr8(P1 + PL_BOMBS, (uint8_t)tr.bombs);
-		/* test 15: BOMB FRAGMENTS, the HUD's bombs and gauge repainted (REPORT.md 5); a guest's FORMATION */
-		br_wr8(P1 + PL_GAUGE, (uint8_t)tr.frags);
-		br_wr8(P1 + PL_REPAINT, (uint8_t)(br_rd8(P1 + PL_REPAINT) | 0xC0));
+		if (first) {
+			/* test 40 (user): first start only: PLAYER EDIT's bombs/frags + repaint bits */
+			br_wr8(P1 + PL_BOMBS, (uint8_t)tr.bombs);
+			br_wr8(P1 + PL_GAUGE, (uint8_t)tr.frags);
+			br_wr8(P1 + PL_REPAINT, (uint8_t)(br_rd8(P1 + PL_REPAINT) | 0xC0));
+		}
 		const int id = br_rd16(P1 + PL_PILOT) >> 4 & 31;
 		if (tr.form && id >= TR_GUEST_FIRST && id <= TR_GUEST_LAST)
 			br_wr16(P1 + PL_FORM, (uint16_t)(2 * (tr.form - 1)));
-		if (!tr_started) {
+		if (first) {
 			tr_started = 1;
 			br_wr8(MEDAL, (uint8_t)(2 * tr.medal));   /* test 19: MEDAL (the run's own from here) */
 			if (tr.rank != TR_RANK_GAME && !tr.rank_lock)

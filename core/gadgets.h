@@ -168,6 +168,7 @@ int gadgets_init(void);                /* unpack the baked art; 0 = ok, else < 0
                                           old layouts are made here; the four new ones on their first use (gadgets_draw) */
 /* test 37 fix round 1: the log for a layout that cannot be made (out of memory or bad art); it is drawn blank, logged once */
 void gadgets_set_log(void (*fn)(const char *fmt, ...));
+extern void (*gad_logf)(const char *fmt, ...); /* test 40 (user): gadgets.c's bomb log uses it too */
 /* canvas 0xAARRGGBB, viewer-upright, GAD_TATE_W x H for GAD_TATE, else GAD_YOKO_W x H (screen = a layout); chase = show
  * the CHASE! panels; glyphs = br_text_glyphs() (the board's font, cached on the first call that has it).
  * test 37: a co-op layout draws both players from g->p[0] (the _P1 rects) and g->p[1] (the _P2 rects). */
