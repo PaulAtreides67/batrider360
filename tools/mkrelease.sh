@@ -15,6 +15,8 @@ cp xsdk/out/batrider360.xex "$D/"
 cp release/manual/batrider360_manual_en.pdf release/manual/batrider360_manual_ja.pdf "$D/"
 # test 8: the manual's pages for the screen (tools/mkmanual.py from the PDFs above)
 cp release/batrider360_manual.bin "$D/"
+# THE OFFICIAL WEBSITE data (tools/web/mkweb.py)
+cp release/batrider360_web.bin "$D/"
 sed "s/@VERSION@/$V/g" tools/release_readme.txt > "$D/README.txt"
 cp third_party/musashi/readme.txt "$D/licences/musashi.txt"
 cp third_party/ymfm/LICENSE "$D/licences/ymfm.txt"
@@ -30,7 +32,7 @@ cp tools/mame_release/batrider_chase.bat tools/mame_release/batrider_original.ba
 mkdir -p "$D/mame/chase_xdelta"
 cp tools/chase_xdelta/README.txt tools/chase_xdelta/make_batriderj.bat tools/chase_xdelta/make_batriderj.ps1 tools/chase_xdelta/*.xdelta "$D/mame/chase_xdelta/"
 # no ROM data may ship: refuse any zip or ROM-like file
-if find "$D" \( -iname '*.zip' \) -o \( -iname '*.u2*' ! -name '*.xdelta' \) -o \( -iname '*.u7*' ! -name '*.xdelta' \) -o -iname 'rom-*' -o \( -iname '*.bin' ! -name batrider360_manual.bin \) | grep -q .; then
+if find "$D" \( -iname '*.zip' \) -o \( -iname '*.u2*' ! -name '*.xdelta' \) -o \( -iname '*.u7*' ! -name '*.xdelta' \) -o -iname 'rom-*' -o \( -iname '*.bin' ! -name batrider360_manual.bin ! -name batrider360_web.bin \) | grep -q .; then
 	echo "ROM-like file in $D: refusing"; exit 1
 fi
 (cd release && powershell.exe -NoProfile -Command "Compress-Archive -Path 'batrider360_v$V' -DestinationPath 'batrider360_v$V.zip'")
