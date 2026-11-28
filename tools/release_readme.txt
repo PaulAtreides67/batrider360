@@ -10,6 +10,8 @@ The full instructions are in the manuals beside this file:
   batrider360_manual_ja.pdf   (Japanese)
 and on the screen: OPTIONS > MANUAL, from the title's menu or the pause menu (it reads batrider360_manual.bin, which
 must stay beside the .xex).
+THE OFFICIAL WEBSITE (the 1998 8ing / Raizing Batrider site, on the title menu) reads batrider360_web.bin, which
+must stay beside the .xex too.
 
 
 WHAT YOU NEED
@@ -37,7 +39,7 @@ QUICK CONTROLS (the manual has the rest)
   A  SHOT        B  BOMB        X  SPECIAL (formation; in CHASE! also the Chase Break)
   RT             AUTO SHOT      (OPTIONS > CONTROLS changes which button does what)
   BACK           the pause menu (START stays the game's own: its START commands work in play)
-  Title menu     PLAY, TRAINING, LOAD STATE, REPLAY DATA, OPTIONS, EXIT (back to the dashboard)
+  Title menu     PLAY, TRAINING, LOAD STATE, REPLAY DATA, BATTLE HISTORY, WEBSITE, OPTIONS, EXIT
   Replays        after a run: SAVE REPLAY? -> REPLAY DATA (LB / RB speed, START pause)
 
 
@@ -53,6 +55,8 @@ CREDITS
 Armed Police Batrider (c) Raizing / 8ing 1998. CHASE! and the N64 front end: Coin-Op Game Studio's
 Batrider CHASE! kit. GADGETS: Baffo's Batrider MAME layout v0.4 (design baf, Lua Olifante & DUBS, rank start
 bar Miquel), ported to the 360 with new CHASE! panels.
+THE OFFICIAL WEBSITE: the Batrider web page (c) 1998 EIGHTING / RAIZING; English translations from shmuplations.com
+(with corrections), the timeline translation also from shmuplations (NTSC-J, shmupforums).
 Built with xsdk; the board uses Musashi (68000), superzazu's z80, ymfm (YM2151) and zlib — their licences are in
 the licences folder.
 

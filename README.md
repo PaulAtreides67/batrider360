@@ -10,14 +10,39 @@
 Press BACK during a run to open the pause menu. If the CONTINUE? screen appears, press START before the count
 reaches zero to carry on.**
 
-**Version 0.29** (November 2026)
+**Version 0.43** (November 2026)
 
 Armed Police Batrider (Raizing / 8ing, 1998) running natively on the Xbox 360: the arcade board emulated in an xsdk
 `.xex`, with **CHASE!** (the scoring mode from Coin-Op Game Studio's N64 version and its front end), the arcade's own
-ORIGINAL and ADVANCE SPECIAL modes, a TRAINING mode, save states, replays, GADGETS info panels beside the game, and an
-instruction manual in English and Japanese.
+ORIGINAL and ADVANCE SPECIAL modes, a TRAINING mode, CHEATS, a BATTLE HISTORY, save states, replays, GADGETS info
+panels beside the game, the 1998 official website to browse, and an instruction manual in English and Japanese.
 
 **No ROM data is included.** You need MAME's `batrider.zip` (merged set) from your own board. See [Setup](#setup).
+
+## Screenshots
+
+All taken on a real Xbox 360.
+
+<p>
+  <img src="docs/screenshots/title_menu.jpg" width="49%" alt="The title menu with the GADGETS beside it">
+  <img src="docs/screenshots/cheats.jpg" width="49%" alt="CHEATS page">
+</p>
+<p>
+  <img src="docs/screenshots/chase_phase.jpg" width="49%" alt="CHASE!: a boss phase with the GADGETS">
+  <img src="docs/screenshots/chase_boss.jpg" width="49%" alt="CHASE!: boss timer, chain and rank in the GADGETS">
+</p>
+<p>
+  <img src="docs/screenshots/chase_bullets.jpg" width="49%" alt="CHASE! at x8">
+  <img src="docs/screenshots/gadgets_boss.jpg" width="49%" alt="A secret boss with the GADGETS">
+</p>
+<p>
+  <img src="docs/screenshots/website.jpg" width="49%" alt="THE OFFICIAL WEBSITE: the 1998 8ing site">
+  <img src="docs/screenshots/website_page.jpg" width="49%" alt="THE OFFICIAL WEBSITE in English">
+</p>
+<p>
+  <img src="docs/screenshots/screen_settings.jpg" width="49%" alt="GENERAL SCREEN settings">
+  <img src="docs/screenshots/manual.jpg" width="49%" alt="The manual on screen">
+</p>
 
 ## The game
 
@@ -49,13 +74,35 @@ Chase Break button that trades your multiplier for a screen full of medals, and 
 - **TRAINING**: practise any stage or boss with your own settings (see below).
 
 ### Picture and GADGETS
-- **M2 style GADGETS** as side panels (16:9 only), layout based on Baffo's Batrider MAME artwork.
+- **M2 style GADGETS** as side panels, layout based on Baffo's Batrider MAME artwork: 16:9 and 4:3 layouts for
+  ORIGINAL and CHASE!, and co-op layouts that switch on when a second player joins an ORIGINAL game.
+- The GADGETS show boss timers (including GOB-ROBO, BAZZCOK, HAYATE and an estimate for DEVIATE's last phase), a bomb
+  countdown that follows every rider's bomb (summons and lingering effects included, by the amount of the gauge
+  used), and a STATUS box (course, bullets, next extend, special extend, invincibility after a respawn).
 - **TATE SUPPORT, FILTERS and SCREEN COLOR PRESETS**
-- **LOW LATENCY** (OPTIONS): up to two frames less input lag, at the cost of some screen tearing.
+- **LOW LATENCY** (OPTIONS): up to two frames less input lag, at the cost of some screen tearing. Steady in slowdown.
 
 ### TRAINING MODE
 - Team, player and course choices, including custom riders and every ship and type.
 - Lives, bombs, shot and option power, a HITBOX viewer (OFF, PLAYER or ALL), and the arcade's secret command rows.
+- RANK % start value (X locks it), GAME SPEED, and respawns that keep the game's own bombs.
+
+### CHEATS
+- Invincible, infinite lives and bombs, hitboxes, autobomb, fixed rank, fewer bullets, bullet speed, item fall speed,
+  item magnetism, medal penalty, CHASE! chain decay and hitbox size. They work in TRAINING too.
+- A run with cheats on keeps no save states, replays, scores or history.
+
+### BATTLE HISTORY
+- Per-mode statistics for ARCADE and CHASE!: runs, riders chosen, clears, extends, bombs, shots, items and (CHASE!)
+  x8 kills, saved beside the `.xex`.
+
+### THE OFFICIAL WEBSITE
+- The 1998 8ing / Raizing Batrider website, browsable like a real site from the title menu: follow links with the
+  D-pad and A, go back with B, switch Japanese / English with X on the translated pages, and a gallery of its art.
+  Works in TATE too.
+
+### OTHER SETTINGS
+- Continues, staff roll, FPS counter, language, and resetting the rankings or the history.
 
 ### Save states and replays
 - **Save states**: 10 slots per game, with a thumbnail preview. Written beside the `.xex`.
@@ -106,8 +153,8 @@ CHASE! xdelta patches for the 360: they are only for MAME on a PC (see [MAME (PC
 the CRC check (dark red screen).
 
 Install:
-1. Copy `batrider360.xex`, `batrider360_manual.bin` and `batrider.zip` into the same folder, on the console's HDD or a
-   FAT32 USB drive, e.g. `Hdd1:\Games\batrider360\`.
+1. Copy `batrider360.xex`, `batrider360_manual.bin`, `batrider360_web.bin` (THE OFFICIAL WEBSITE) and `batrider.zip`
+   into the same folder, on the console's HDD or a FAT32 USB drive, e.g. `Hdd1:\Games\batrider360\`.
 2. Start `batrider360.xex` from your dashboard.
 3. The first start shows NOW LOADING while the ROM set is read, and creates the menu sounds file beside the `.xex`.
    If the screen stays dark red, the ROM set was not found or did not pass the CRC check.
@@ -133,6 +180,7 @@ See `mame\README_MAME.txt` in the release for the details.
 - Generated headers: `build/gen/chase_patch.h` (CHASE!'s 68000 patch), `front_assets.h` (`tools/mkfront.py`),
   `gadgets_art.h` (`tools/mkgadgets.py`); Musashi's opcode tables are made by `build.sh`.
 - The manual: `tools/manual/build.py` (PDFs), then `tools/mkmanual.py` (`batrider360_manual.bin`).
+- THE OFFICIAL WEBSITE: `tools/web/mkweb.py` (`batrider360_web.bin`, from a local mirror of the 1998 site).
 - The release folder and zip: `sh tools/mkrelease.sh <version>`.
 
 ## Third-party code
@@ -143,5 +191,8 @@ Musashi (68000), superzazu's z80, ymfm (YM2151) and zlib, in `third_party/` with
 
 Armed Police Batrider (c) 1998 RAIZING / 8ing. CHASE! and the N64 front end: Coin-Op Game Studio's Batrider CHASE! kit.
 GADGETS: Baffo's Batrider MAME layout v0.4 (design baf, Lua Olifante & DUBS, rank start bar Miquel).
+THE OFFICIAL WEBSITE: the Armed Police Batrider web page (c) 1998 EIGHTING / RAIZING. English translations of its
+story, characters, stages and poll pages: [shmuplations.com](https://shmuplations.com/), with corrections; the
+timeline translation also from shmuplations (NTSC-J, shmupforums).
 
 This is a fan project, non-commercial. No ROM data is included.

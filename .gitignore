@@ -40,3 +40,5 @@
 !/tools/web/*.py
 !/tools/web/en.json
 !/tools/web/shmup_map.json
+# public page screenshots
+!/docs/screenshots/*.jpg
