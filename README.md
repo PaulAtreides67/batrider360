@@ -192,7 +192,7 @@ Musashi (68000), superzazu's z80, ymfm (YM2151) and zlib, in `third_party/` with
 Armed Police Batrider (c) 1998 RAIZING / 8ing. CHASE! and the N64 front end: Coin-Op Game Studio's Batrider CHASE! kit.
 GADGETS: Baffo's Batrider MAME layout v0.4 (design baf, Lua Olifante & DUBS, rank start bar Miquel).
 THE OFFICIAL WEBSITE: the Armed Police Batrider web page (c) 1998 EIGHTING / RAIZING. English translations of its
-story, characters, stages and poll pages: [shmuplations.com](https://shmuplations.com/), with corrections; the
+story, characters, stages and poll pages: [shmuplations.com](https://shmuplations.com/) [eightingraizing.fandom.com](https://eightingraizing.fandom.com/wiki/Eighting-Raizing_Wiki), with corrections; the
 timeline translation also from shmuplations (NTSC-J, shmupforums).
 
 This is a fan project, non-commercial. No ROM data is included.
