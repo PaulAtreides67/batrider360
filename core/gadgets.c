@@ -66,16 +66,22 @@ static int drop_item(int k)
 static const int medal_values[19] = { 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000,
 	2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000 };
 
-/* test 40 (user): summoned bombs (riders 0, 14, 16) have fixed visible frames measured on hardware:
- * rider 0 = purple orb, visible to +225..+228 (held 188 and 118: same) -> 228
- * rider 14 = red giant, visible to +197 (tap and hold 226: same) -> 197
- * rider 16 = red skull, visible to +175 (held 194 and 207) -> 175
- * bit 4 (bomb button) lasts only 27 / 45 / 15 frames. For these riders the bomb keeps counting
- * game frames after bit 4 falls until the summon_frames total is reached. */
-static const int summon_frames[18] = {
-	228, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-	197, 0, 175, 0
-};
+/* test 41 (user): measured per amount in the PC harness (work/t41/a/REPORT_41A.md), anchored to the hardware
+ * full-bomb lengths. rider 0 (orb): 68 + 4*amount (40 -> 228); rider 14 (giant): 37 + 4*amount (40 -> 197);
+ * rider 16 (skull): (70 + 7*amount) / 2, integer division (40 -> 175). a <= 0 -> 0; a clamped to 40. */
+static int summon_frames_of(int r, int a) /* test 41 (user) */
+{
+	if (a <= 0)
+		return 0;
+	if (a > 40)
+		a = 40;
+	switch (r) {
+	case 0:  return 68 + 4 * a;
+	case 14: return 37 + 4 * a;
+	case 16: return (70 + 7 * a) / 2;
+	default: return 0;
+	}
+}
 
 /* test 36 (user): bomb length in game frames, a pure function of rider and launch amount */
 static int bomb_frames_of(int r, int a)
@@ -268,7 +274,7 @@ static struct {
  * test 40 (user): added bit4_frames, b_held_frames for diagnostic log.
  * test 40 fix A: added b_released for B held counting from rising edge to first release. */
 static struct {
-	int on[2], n[2], rider[2], total[2], last[18];
+	int on[2], n[2], rider[2], total[2], amount[2], last[18]; /* test 41 (user): amount[pl] = launch PL_BAMOUNT */
 	uint8_t frame_last[2];
 	int bit4_frames[2];    /* frames bit 4 was high this bomb */
 	int b_held_frames[2];  /* frames B button (0x20 of p->in) held from press */
@@ -492,7 +498,7 @@ void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode)
 	 * test 40 (user): summoned bombs (riders 0, 14, 16) have fixed visible frames measured on hardware:
 	 * rider 0 = purple orb, visible to +228; rider 14 = red giant, visible to +197; rider 16 = red skull, visible to +175.
 	 * bit 4 (bomb button) lasts only 27 / 45 / 15 frames. For these riders the bomb keeps counting
-	 * game frames after bit 4 falls until the summon_frames total is reached.
+	 * game frames after bit 4 falls until the summon length is reached. test 41 (user): the summon length is summon_frames_of(rider, launch amount).
 	 * If bit 4 rises again while a summon is still counting, start a new bomb (rising edge) as now.
 	 * Death (p->active == 0) ends a running bomb at once. */
 	for (int pl = 0; pl < 2; pl++) {
@@ -500,9 +506,7 @@ void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode)
 		const uint32_t base = pl ? P2 : P1;
 		const int bit4 = p->active && (rd8(base) & 0x10) != 0;
 		const int b_held = (p->in & 0x20) != 0;  /* bit 5 of input byte = B button */
-		const int summon = (p->pilot >= 0 && p->pilot < 18) ? summon_frames[p->pilot] : 0;
-
-		/* test 40 fix B: detect rising edge on bit4 */
+		/* test 41 (user): summon length depends on the launch amount, not the rider alone. */
 		const int rise = bit4 && !BH.bit4_prev[pl];
 
 		if (bit4) {
@@ -512,10 +516,11 @@ void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode)
 		if (bit4) {
 			if (rise || !BH.on[pl]) { /* rising edge: new bomb or new rise during summon */
 				/* test 40 fix B: if a summon was still counting, finish it first */
-				if (BH.on[pl] && summon > 0 && BH.n[pl] < BH.total[pl]) {
+				/* test 41 (user): running bomb's summon length uses its launch amount. */
+				if (BH.on[pl] && summon_frames_of(BH.rider[pl], BH.amount[pl]) > 0 && BH.n[pl] < BH.total[pl]) {
 					const int r = BH.rider[pl];
 					/* finish old bomb exactly like the "summon reached total" path */
-					gadgets_bomb_log(pl, r, rd8(base + PL_BAMOUNT),
+					gadgets_bomb_log(pl, r, BH.amount[pl], /* test 41 (user): log OLD bomb's amount */
 						BH.bit4_frames[pl], BH.b_held_frames[pl],
 						BH.n[pl], BH.total[pl]);
 					if (r >= 0 && r < 18 && BH.n[pl] > 0)
@@ -524,9 +529,13 @@ void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode)
 				BH.on[pl] = 1;
 				BH.n[pl] = 0;
 				BH.rider[pl] = p->pilot;
-				BH.total[pl] = bomb_frames_of(BH.rider[pl], rd8(base + PL_BAMOUNT));
-				if (summon > BH.total[pl])
-					BH.total[pl] = summon;
+				BH.amount[pl] = rd8(base + PL_BAMOUNT); /* test 41 (user) */
+				BH.total[pl] = bomb_frames_of(BH.rider[pl], BH.amount[pl]);
+				{
+					const int s = summon_frames_of(BH.rider[pl], BH.amount[pl]); /* test 41 (user) */
+					if (s > BH.total[pl])
+						BH.total[pl] = s;
+				}
 				BH.frame_last[pl] = (uint8_t)rd8(GAME_FRAMES);
 				BH.bit4_frames[pl] = 1;
 				BH.b_held_frames[pl] = b_held ? 1 : 0;
@@ -536,6 +545,19 @@ void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode)
 				const uint8_t d = (uint8_t)(now - BH.frame_last[pl]);
 				BH.frame_last[pl] = now;
 				BH.n[pl] += d;
+				/* test 41 (user): amount may be 0 on the first bit-4 frame; read again and recompute. */
+				if (BH.amount[pl] == 0) {
+					const int a = rd8(base + PL_BAMOUNT);
+					if (a > 0) {
+						BH.amount[pl] = a;
+						BH.total[pl] = bomb_frames_of(BH.rider[pl], a);
+						{
+							const int s = summon_frames_of(BH.rider[pl], a);
+							if (s > BH.total[pl])
+								BH.total[pl] = s;
+						}
+					}
+				}
 				/* test 40 fix A: count B held frames only from rising edge until first release */
 				if (!BH.b_released[pl]) {
 					if (b_held)
@@ -559,14 +581,15 @@ void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode)
 					if (r >= 0 && r < 18 && BH.n[pl] > 0)
 						BH.last[r] = BH.n[pl];
 					/* diagnostic log */
-					gadgets_bomb_log(pl, r, rd8(base + PL_BAMOUNT),
+					gadgets_bomb_log(pl, r, BH.amount[pl], /* test 41 (user) */
 						BH.bit4_frames[pl], BH.b_held_frames[pl],
 						BH.n[pl], BH.total[pl]);
 					BH.on[pl] = 0;
+					BH.amount[pl] = 0; /* test 41 (user) */
 					BH.bit4_frames[pl] = 0;
 					BH.b_held_frames[pl] = 0;
 					BH.b_released[pl] = 0;
-				} else if (summon > 0 && BH.n[pl] < BH.total[pl]) {
+				} else if (summon_frames_of(BH.rider[pl], BH.amount[pl]) > 0 && BH.n[pl] < BH.total[pl]) { /* test 41 (user): running bomb's summon length */
 					/* summoned bomb: keep counting game frames after bit 4 falls */
 					const uint8_t now = (uint8_t)rd8(GAME_FRAMES);
 					const uint8_t d = (uint8_t)(now - BH.frame_last[pl]);
@@ -585,13 +608,14 @@ void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode)
 					/* check if bomb ended naturally (reached total) */
 					if (BH.n[pl] >= BH.total[pl]) {
 						/* diagnostic log */
-						gadgets_bomb_log(pl, BH.rider[pl], rd8(base + PL_BAMOUNT),
+						gadgets_bomb_log(pl, BH.rider[pl], BH.amount[pl], /* test 41 (user) */
 							BH.bit4_frames[pl], BH.b_held_frames[pl],
 							BH.n[pl], BH.total[pl]);
 						const int r = BH.rider[pl];
 						if (r >= 0 && r < 18 && BH.n[pl] > 0)
 							BH.last[r] = BH.n[pl];
 						BH.on[pl] = 0;
+						BH.amount[pl] = 0; /* test 41 (user) */
 						BH.bit4_frames[pl] = 0;
 						BH.b_held_frames[pl] = 0;
 						BH.b_released[pl] = 0;
@@ -603,10 +627,11 @@ void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode)
 					if (r >= 0 && r < 18 && BH.n[pl] > 0)
 						BH.last[r] = BH.n[pl];
 					/* diagnostic log */
-					gadgets_bomb_log(pl, r, rd8(base + PL_BAMOUNT),
+					gadgets_bomb_log(pl, r, BH.amount[pl], /* test 41 (user) */
 						BH.bit4_frames[pl], BH.b_held_frames[pl],
 						BH.n[pl], BH.total[pl]);
 					BH.on[pl] = 0;
+					BH.amount[pl] = 0; /* test 41 (user) */
 					BH.bit4_frames[pl] = 0;
 					BH.b_held_frames[pl] = 0;
 					BH.b_released[pl] = 0;
