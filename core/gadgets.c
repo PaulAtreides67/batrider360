@@ -67,7 +67,7 @@ static const int medal_values[19] = { 100, 200, 300, 400, 500, 600, 700, 800, 90
 	2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000 };
 
 /* test 41 (user): measured per amount in the PC harness (work/t41/a/REPORT_41A.md), anchored to the hardware
- * full-bomb lengths. rider 0 (orb): 68 + 4*amount (40 -> 228); rider 14 (giant): 37 + 4*amount (40 -> 197);
+ * full-bomb lengths. rider 0 (orb): 43 + 4*amount (40 -> 203; test 42 (user): hardware video, the orb ends 25 frames before 68+4a); rider 14 (giant): 37 + 4*amount (40 -> 197);
  * rider 16 (skull): (70 + 7*amount) / 2, integer division (40 -> 175). a <= 0 -> 0; a clamped to 40. */
 static int summon_frames_of(int r, int a) /* test 41 (user) */
 {
@@ -76,7 +76,7 @@ static int summon_frames_of(int r, int a) /* test 41 (user) */
 	if (a > 40)
 		a = 40;
 	switch (r) {
-	case 0:  return 68 + 4 * a;
+	case 0:  return 43 + 4 * a; /* test 42 (user) */
 	case 14: return 37 + 4 * a;
 	case 16: return (70 + 7 * a) / 2;
 	default: return 0;
