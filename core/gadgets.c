@@ -68,7 +68,9 @@ static const int medal_values[19] = { 100, 200, 300, 400, 500, 600, 700, 800, 90
 
 /* test 41 (user): measured per amount in the PC harness (work/t41/a/REPORT_41A.md), anchored to the hardware
  * full-bomb lengths. rider 0 (orb): 43 + 4*amount (40 -> 203; test 42 (user): hardware video, the orb ends 25 frames before 68+4a); rider 14 (giant): 37 + 4*amount (40 -> 197);
- * rider 16 (skull): (70 + 7*amount) / 2, integer division (40 -> 175). a <= 0 -> 0; a clamped to 40. */
+ * rider 16 (skull): (70 + 7*amount) / 2, integer division (40 -> 175). a <= 0 -> 0; a clamped to 40.
+ * test 43 (user): hardware video, effects that stay after bit 4: rider 2 bird 55+5a, rider 9 spheres 94+a/2,
+ * rider 11 bubbles 75+3a, rider 12 flames 61+4a, rider 13 disc 37+4a. */
 static int summon_frames_of(int r, int a) /* test 41 (user) */
 {
 	if (a <= 0)
@@ -77,6 +79,11 @@ static int summon_frames_of(int r, int a) /* test 41 (user) */
 		a = 40;
 	switch (r) {
 	case 0:  return 43 + 4 * a; /* test 42 (user) */
+	case 2:  return 55 + 5 * a;  /* test 43 (user) */
+	case 9:  return 94 + a / 2;  /* test 43 (user) */
+	case 11: return 75 + 3 * a;  /* test 43 (user) */
+	case 12: return 61 + 4 * a;  /* test 43 (user) */
+	case 13: return 37 + 4 * a;  /* test 43 (user) */
 	case 14: return 37 + 4 * a;
 	case 16: return (70 + 7 * a) / 2;
 	default: return 0;
@@ -495,7 +502,7 @@ void gadgets_update(GadgetState *g, const uint8_t *ram, int chase_mode)
 	player(&g->p[1], P2, IN_P2, 0x40);
 	/* test 36 (user): bomb runs while bit 4 of the player's first flags byte is set. Length is a pure function of
 	 * rider and the launch amount (PL_BAMOUNT), counted in GAME_FRAMES (not vblanks).
-	 * test 40 (user): summoned bombs (riders 0, 14, 16) have fixed visible frames measured on hardware:
+	 * test 40 (user): summoned bombs (riders 0, 14, 16) have fixed visible frames measured on hardware: (test 43: also 2, 9, 11, 12, 13)
 	 * rider 0 = purple orb, visible to +228; rider 14 = red giant, visible to +197; rider 16 = red skull, visible to +175.
 	 * bit 4 (bomb button) lasts only 27 / 45 / 15 frames. For these riders the bomb keeps counting
 	 * game frames after bit 4 falls until the summon length is reached. test 41 (user): the summon length is summon_frames_of(rider, launch amount).
