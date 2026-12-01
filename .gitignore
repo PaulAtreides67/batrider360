@@ -14,6 +14,10 @@
 !/xsdk/quad.vert
 !/xsdk/quad.frag
 !/xsdk/quad_*.frag
+!/xsdk/intro.frag
+!/xsdk/intro/intro.S
+!/xsdk/intro/intro.bin
+!/xsdk/intro/intro.h
 !/build/gen/chase_patch.h
 !/build/gen/front_assets.h
 !/build/gen/gadgets_art.h
