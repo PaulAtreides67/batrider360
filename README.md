@@ -2,7 +2,7 @@
 
 **This project was AI-assisted by Claude Anthropic (Opus 5.5)**
 
-**Every feature and test was done on a real Xbox 360 (RGH / JTAG).**
+**Every feature and test was done on a real Xbox 360 (RGH / JTAG). The game is playable from start to finish; every mode and option works as intended.**
 
 **IF YOU'RE UNSURE HOW TO NAVIGATE THE MENUS:**
 
