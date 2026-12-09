@@ -12,8 +12,8 @@ reaches zero to carry on.**
 
 **Version 0.43** (November 2026)
 
-Armed Police Batrider (Raizing / 8ing, 1998) running natively on the Xbox 360: the arcade board emulated in an xsdk
-`.xex`, with **CHASE!** (the scoring mode from Coin-Op Game Studio's N64 version and its front end), the arcade's own
+**Armed Police Batrider (Raizing / 8ing, 1998) running natively on the Xbox 360:** the arcade board emulated in an xsdk
+`.xex`, with **CHASE!** (romhack from Coin-Op Game Studio), the arcade's own
 ORIGINAL and ADVANCE SPECIAL modes, a TRAINING mode, CHEATS, a BATTLE HISTORY, save states, replays, GADGETS info
 panels beside the game, the 1998 official website to browse, and an instruction manual in English and Japanese.
 
