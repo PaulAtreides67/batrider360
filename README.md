@@ -146,7 +146,7 @@ Any of these can be changed in **OPTIONS > CONTROLS**. The menus always use A, B
 
 What you need:
 - An Xbox 360 that runs unsigned `.xex` files (RGH / JTAG, started from a dashboard such as Aurora).
-- MAME's `batrider.zip`, then, inside that zip, a folder named `batriderj`, and inside that folder, the contents of `batriderj`. **not included in this page**
+- MAME's `batrider.zip`, then, inside that zip, a folder named `batriderj`, and inside that folder, the contents of `batriderj.zip`. **not included in this page**
 
 Use your **unpatched** ROM set. CHASE! is built into `batrider360.xex` and is applied when the game loads. Don't use the
 CHASE! xdelta patches for the 360: they are only for MAME on a PC (see [MAME (PC)](#mame-pc)), and a patched ROM fails
