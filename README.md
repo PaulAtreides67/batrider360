@@ -1,23 +1,21 @@
 # batrider360
 
-**This project was AI-assisted by Claude Anthropic (Opus 5.5)**
+**Armed Police Batrider** (Raizing / 8ing, 1998) on the Xbox 360, with the **CHASE!** romhack, a training mode,
+cheats, save states, replays, info panels beside the game, the 1998 official website, and the full instruction
+manual in English and Japanese.
 
-**Every feature and test was done on a real Xbox 360 (RGH / JTAG). The game is playable from start to finish; every mode and option works as intended.**
+**This project was made with the help of AI (Anthropic's Claude Opus 5.5).**
 
-**IF YOU'RE UNSURE HOW TO NAVIGATE THE MENUS:**
-
-**Press START on the opening screens to reach the title menu. Choose PLAY and press A to start a run.
-Press BACK during a run to open the pause menu. If the CONTINUE? screen appears, press START before the count
-reaches zero to carry on.**
+**Every feature was tested on a real Xbox 360 (RGH / JTAG). The game can be played from start to finish, and every
+mode and option works.**
 
 **Version 0.43** (November 2026)
 
-**Armed Police Batrider (Raizing / 8ing, 1998) running natively on the Xbox 360:** the arcade board emulated in an xsdk
-`.xex`, with **CHASE!** (romhack from Coin-Op Game Studio), the arcade's own
-ORIGINAL and ADVANCE SPECIAL modes, a TRAINING mode, CHEATS, a BATTLE HISTORY, save states, replays, GADGETS info
-panels beside the game, the 1998 official website to browse, and an instruction manual in English and Japanese.
+**New to the menus?** Press START on the opening screens to reach the title menu. Choose PLAY and press A to start.
+Press BACK during a game to open the pause menu. If the CONTINUE? screen appears, press START before the countdown
+reaches zero to keep playing.
 
-**No ROM data is included.** You need MAME's `batrider.zip` (merged set) from your own board. See [Setup](#setup).
+**No game files are included.** You need MAME's `batrider.zip` from your own board. See [How to install](#how-to-install).
 
 ## Screenshots
 
@@ -44,73 +42,91 @@ All taken on a real Xbox 360.
   <img src="docs/screenshots/manual.jpg" width="49%" alt="The manual on screen">
 </p>
 
-## The game
+## The story
 
-**2019 AD**
+**2019 AD.**
 
-Zenovia, a man-made island located 2 kilometers south of Manhattan Island.
+Zenovia is a man-made island 2 kilometres south of Manhattan.
 
-The island was built 15 years ago as a desperate measure by the government who were concerned about the increasing crime rate due to the high population count and concentration of man-made structures on the island. Gigantec Cybertron (GC), a fast-growing company at the time, built a large facility on the island. People who had given up on Manhattan Island moved to the island one after another. This led to the "New New York" boom. However, as time went by, problems over the location and ownership of the island surfaced. Contrary to initial expectations, the crime rate began to increase.
+It was built 15 years ago as a desperate measure by a government worried about rising crime in overcrowded Manhattan.
+Gigantec Cybertron (GC), a fast-growing company at the time, built a huge facility there, and people who had given up
+on Manhattan moved to the island one after another. It was the start of the "New New York" boom. But as time went on,
+disputes over the island's location and ownership came to the surface, and instead of falling as everyone had hoped,
+crime began to rise.
 
-In addition, the expansion of the main body of the island was carried out in parallel with these problems. The island's main body was being enlarged one after another. It was only a matter of time before the island became a slum. A few years later, the island continued to grow in a distorted manner, with the GC building towering in the center of the island. The structures that have continued to proliferate and change into a bizarre appearance. The island has taken on a nightmarish aspect, with the towering GC building at its center, and a structure that has continued to grow and change into an odd shape.
+All the while, the island itself kept growing, one new section after another, and it was only a matter of time before
+it turned into a slum. A few years later it had grown into a twisted, nightmarish sprawl of strange, ever-changing
+structures, with the GC tower looming at its centre.
 
-The island is infested with all kinds of crimes. It had become a lawless zone where thugs who have undergone cyborg surgery roam about. And the changes were not limited to the island. The "old" New York City was also experiencing a greater number of violent crimes than ever before.
+The island became a lawless zone, overrun by every kind of crime, where thugs with cybernetic implants roamed free.
+And the trouble didn't stay there: the "old" New York City was also seeing more violent crime than ever before.
 
-The government, fed up with the situation, began to take over the police force in exchange for the freedom of criminals captured in secret. The government decided to treat them as an organization outside the police force. Named "Zero Cops," they were given the name of "cops who are not supposed to exist. They are deployed to crack down on violent crimes and illegal activities.
+Fed up, the government made secret deals with captured criminals: serve the police, and earn your freedom. They were
+organised as a unit outside the official police force and named the "Zero Cops", the cops who aren't supposed to
+exist, and sent in against violent crime and illegal operations.
 
-The "Zero Cops" are completely controlled by a tiny "chip" implanted in their temples and when they reach a certain level of contribution, they are free to go. However, if they fail to comply with the orders, they will be subjected to pain or a swift death.
+Every Zero Cop is controlled by a tiny chip implanted in the temple. Once they have done enough, they are set free.
+Disobey an order, and the chip brings pain, or a swift death.
 
-Their mission this time is to invade the island of Zenovia in teams of three. The GC Corporation will take full control of the island and will be held responsible for cybernetic surgery experimentation and testing newly developed weapons on criminals. 
+Their new mission: invade Zenovia in teams of three. The GC Corporation has taken full control of the island, and it
+must answer for its cybernetic surgery experiments and for testing its new weapons on criminals.
 
-Included in this release is the **CHASE!** romhack, made by Coin-Op Game Studio. It adds a score system based on chaining, medal magnetism, a
-Chase Break button that trades your multiplier for a screen full of medals, and some modifications to rank/extends for a fast paced game.
+## CHASE!
+
+This release includes the **CHASE!** romhack by Coin-Op Game Studio. It adds a chain-based scoring system, medals that
+are pulled towards your ship, a Chase Break button that trades your multiplier for a screen full of medals, and changes
+to rank and extra lives for a faster game. How to play it is explained [below](#playing-chase).
 
 ## Features
 
 ### Modes
-- **ORIGINAL**: the original Version B arcade game.
-- The aforementioned **CHASE!**
-- **ADVANCE SPECIAL**: the arcade's ADVANCE course straight away, with the nine secret bosses unlocked from the start, independently of which ship was selected.
+- **ORIGINAL**: the original arcade game (Version B).
+- **CHASE!**: the romhack described above.
+- **ADVANCE SPECIAL**: jump straight into the arcade's harder ADVANCE course, with all nine secret bosses unlocked from
+  the start, whichever ship you pick.
 - **TRAINING**: practise any stage or boss with your own settings (see below).
 
 ### Picture and GADGETS
-- **M2 style GADGETS** as side panels, layout based on Baffo's Batrider MAME artwork: 16:9 and 4:3 layouts for
-  ORIGINAL and CHASE!, and co-op layouts that switch on when a second player joins an ORIGINAL game.
+- **GADGETS**: info panels beside the game in the style of M2's console ports, based on Baffo's Batrider MAME artwork.
+  There are 16:9 and 4:3 layouts for ORIGINAL and CHASE!, and two-player layouts that appear when a second player joins
+  an ORIGINAL game.
 - The GADGETS show boss timers (including GOB-ROBO, BAZZCOK, HAYATE and an estimate for DEVIATE's last phase), a bomb
-  countdown that follows every rider's bomb (summons and lingering effects included, by the amount of the gauge
-  used), and a STATUS box (course, bullets, next extend, special extend, invincibility after a respawn).
-- **TATE SUPPORT, FILTERS and SCREEN COLOR PRESETS**
-- **LOW LATENCY** (OPTIONS): up to two frames less input lag, at the cost of some screen tearing. Steady in slowdown.
+  timer for every rider's bomb (including summons and effects that linger, based on how much of the gauge was used),
+  and a STATUS box (course, bullets on screen, next extra life, special extra life, how long you stay invincible after
+  losing a life).
+- **Vertical screen (TATE) support, picture filters and colour presets.**
+- **LOW LATENCY** (in OPTIONS): up to two frames less input lag, at the cost of some screen tearing. Stays smooth when
+  the game slows down.
 
-### TRAINING MODE
-- Team, player and course choices, including custom riders and every ship and type.
-- Lives, bombs, shot and option power, a HITBOX viewer (OFF, PLAYER or ALL), and the arcade's secret command rows.
-- RANK % start value (X locks it), GAME SPEED, and respawns that keep the game's own bombs.
+### TRAINING
+- Choose your team, players and course, including custom teams and every ship and type.
+- Set lives, bombs, shot and option power, show hitboxes (OFF, PLAYER or ALL), and use the arcade's secret commands.
+- Set the starting rank (X locks it), the game speed, and keep the game's own bombs when you respawn.
 
 ### CHEATS
-- Invincible, infinite lives and bombs, hitboxes, autobomb, fixed rank, fewer bullets, bullet speed, item fall speed,
-  item magnetism, medal penalty, CHASE! chain decay and hitbox size. They work in TRAINING too.
-- A run with cheats on keeps no save states, replays, scores or history.
+- Invincibility, infinite lives and bombs, hitboxes, auto-bomb, fixed rank, fewer bullets, bullet speed, item fall
+  speed, item magnet, medal penalty, CHASE! chain decay and hitbox size. They work in TRAINING too.
+- A game with cheats on saves no save states, replays, scores or history.
 
 ### BATTLE HISTORY
-- Per-mode statistics for ARCADE and CHASE!: runs, riders chosen, clears, extends, bombs, shots, items and (CHASE!)
-  x8 kills, saved beside the `.xex`.
+- Statistics for ARCADE and CHASE!: games played, riders chosen, clears, extra lives, bombs, shots, items and (in
+  CHASE!) kills at x8, saved next to the game.
 
 ### THE OFFICIAL WEBSITE
-- The 1998 8ing / Raizing Batrider website, browsable like a real site from the title menu: follow links with the
-  D-pad and A, go back with B, switch Japanese / English with X on the translated pages, and a gallery of its art.
-  Works in TATE too.
+- The 1998 8ing / Raizing Batrider website, which you can browse like a real website from the title menu: follow links
+  with the D-pad and A, go back with B, and switch between Japanese and English with X on the translated pages. It also
+  has a gallery of the site's art. Works in TATE too.
 
 ### OTHER SETTINGS
-- Continues, staff roll, FPS counter, language, and resetting the rankings or the history.
+- Continues, staff roll, frame rate counter, language, and resetting the rankings or the history.
 
 ### Save states and replays
-- **Save states**: 10 slots per game, with a thumbnail preview. Written beside the `.xex`.
-- **Replays**: a finished run can be saved after its name entry, then played from REPLAY DATA. LB / RB change the speed
-  and START pauses. Up to 30 replays can be saved.
+- **Save states**: 10 slots per game, each with a picture preview. Saved next to the game.
+- **Replays**: after entering your name at the end of a game, you can save a replay and watch it from REPLAY DATA.
+  LB / RB change the speed and START pauses. Up to 30 replays can be saved.
 
 ### Manual
-- The full instruction booklet is in the release as PDFs (English and Japanese), and on screen from
+- The full instruction booklet is included as PDFs (English and Japanese), and can also be read on screen from
   OPTIONS > MANUAL, the title menu or the pause menu.
 
 ## Controls
@@ -122,77 +138,68 @@ Chase Break button that trades your multiplier for a screen full of medals, and 
 | **B** | BOMB. In menus: go back. |
 | **X** | SPECIAL: changes the option formation of the Battle Garegga guest riders. In CHASE!: the Chase Break. |
 | **RT** | AUTO SHOT (fires while held). |
-| **BACK** | Pause menu during a run. During a replay: pause. |
-| **START** | On the opening screens: go to the title. During play: the arcade's own START button (its secret commands). |
+| **BACK** | Pause menu during a game. During a replay: pause. |
+| **START** | On the opening screens: go to the title. During play: the arcade's own START button (for its secret commands). |
 | **LB / RB** | During a replay: slower / faster. In the manual: previous / next page. |
 
-Any of these can be changed in **OPTIONS > CONTROLS**. The menus always use A, B, X, START and BACK.
+You can change any of these in **OPTIONS > CONTROLS**. The menus always use A, B, X, START and BACK.
 
 ## Playing CHASE!
 
-- **Chain**: every kill adds to the chain. Every 16 kills raise the multiplier by one step, up to x8.
-- **Chain timer**: each kill refills it to 1.5 seconds in the upper half of the screen, or 1 second in the lower half.
-  When it runs out you lose two multiplier steps above x1, or the chain breaks at x1.
-- **Losing a life** halves the multiplier and the medal value, and pauses the timer for three seconds.
-- **Medals** near your ship are pulled in. Hold SHOT to pull them all. Losing a medal worth 1,000 or more breaks the chain.
-- **Chase Break**: at x4 or higher, press SPECIAL. Bullets and small enemies turn into medals, and the multiplier is
+- **Chain**: every kill adds to your chain. Every 16 kills raise the multiplier by one step, up to x8.
+- **Chain timer**: each kill refills it, to 1.5 seconds if you're in the top half of the screen, or 1 second in the
+  bottom half. When it runs out, you drop two multiplier steps (or the chain breaks if you're at x1).
+- **Losing a life** halves your multiplier and the medal value, and stops the timer for three seconds.
+- **Medals** near your ship are pulled in. Hold SHOT to pull in all of them. Missing a medal worth 1,000 or more breaks
+  your chain.
+- **Chase Break**: at x4 or higher, press SPECIAL. Bullets and small enemies turn into medals, and your multiplier is
   locked at x1 for five seconds.
-- **Extends**: every 1,000,000 points brings back a lost rider, up to five lives.
+- **Extra lives**: every 1,000,000 points brings back a lost rider, up to five lives.
 - **Rank** starts at 50% and stays between 50% and 75%.
 
-
-
-## Setup
+## How to install
 
 What you need:
-- An Xbox 360 that runs unsigned `.xex` files (RGH / JTAG, started from a dashboard such as Aurora).
-- MAME's `batrider.zip`, then, inside that zip, a folder named `batriderj`, and inside that folder, the contents of `batriderj.zip`. **not included in this page**
+- An Xbox 360 that can run homebrew (RGH / JTAG, started from a dashboard such as Aurora).
+- MAME's `batrider.zip`. Inside that zip, add a folder named `batriderj`, and put the contents of `batriderj.zip`
+  inside that folder. **Not included here.**
 
-Use your **unpatched** ROM set. CHASE! is built into `batrider360.xex` and is applied when the game loads. Don't use the
-CHASE! xdelta patches for the 360: they are only for MAME on a PC (see [MAME (PC)](#mame-pc)), and a patched ROM fails
-the CRC check (dark red screen).
+Use your **unpatched** game files. CHASE! is already built into `batrider360.xex` and is added when the game starts.
+Don't use the CHASE! patch files on the Xbox 360 version: they are only for MAME on a PC (see [MAME (PC)](#mame-pc)),
+and patched files fail the game's file check (the screen stays dark red).
 
-Install:
+Steps:
 1. Copy `batrider360.xex`, `batrider360_manual.bin`, `batrider360_web.bin` (THE OFFICIAL WEBSITE) and `batrider.zip`
-   into the same folder, on the console's HDD or a FAT32 USB drive, e.g. `Hdd1:\Games\batrider360\`.
+   into the same folder, on the console's hard drive or a FAT32 USB drive, for example `Hdd1:\Games\batrider360\`.
 2. Start `batrider360.xex` from your dashboard.
-3. The first start shows NOW LOADING while the ROM set is read, and creates the menu sounds file beside the `.xex`.
-   If the screen stays dark red, the ROM set was not found or did not pass the CRC check.
+3. The first time, NOW LOADING appears while the game files are read, and a menu sounds file is created in the same
+   folder. If the screen stays dark red, your `batrider.zip` was not found or isn't the right version.
 
-Settings, rankings, save states, replays and the log are written beside the `.xex`.
+Settings, rankings, save states, replays and the log are all saved in the same folder as `batrider360.xex`.
 
 ## MAME (PC)
 
-The `mame` folder in the release plays both games in MAME with the same GADGETS.
+The `mame` folder in the download lets you play both games in MAME on a PC, with the same GADGETS.
 - `artwork/batriderj/`: the GADGETS for MAME, one layout for both games.
-- `batrider_chase.bat` and `batrider_original.bat`: the launchers.
-- `chase_xdelta/` (PC only; the 360 doesn't need this): CHASE! as four xdelta patches. No ROM data is included. Copy your `batrider.zip` next to
-  `make_batriderj.bat` and run it (it needs `xdelta3.exe`), then move the resulting `out\batriderj.zip` into `mame\roms\`.
+- `batrider_chase.bat` and `batrider_original.bat`: double-click to start either game.
+- `chase_xdelta/` (PC only, the Xbox 360 doesn't need it): CHASE! as patch files. No game files are included. Copy
+  your `batrider.zip` next to `make_batriderj.bat` and run it (it needs `xdelta3.exe`), then move the new
+  `out\batriderj.zip` into `mame\roms\`.
 
-See `mame\README_MAME.txt` in the release for the details.
-
-## Building
-
-- The `.xex`: `xsdk/build.sh` (xsdk toolchain image `xsdk-base:1` with the `xsdk-gcc` volume; the command is at the top
-  of the script).
-- The PC harness (headless board, scripted inputs, frame and RAM dumps): `pc/build.sh` in the `br-tools:1` image
-  (`docker/Dockerfile`).
-- Generated headers: `build/gen/chase_patch.h` (CHASE!'s 68000 patch), `front_assets.h` (`tools/mkfront.py`),
-  `gadgets_art.h` (`tools/mkgadgets.py`); Musashi's opcode tables are made by `build.sh`.
-- The manual: `tools/manual/build.py` (PDFs), then `tools/mkmanual.py` (`batrider360_manual.bin`).
-- THE OFFICIAL WEBSITE: `tools/web/mkweb.py` (`batrider360_web.bin`, from a local mirror of the 1998 site).
-- The release folder and zip: `sh tools/mkrelease.sh <version>`.
-
-## Third-party code
-
-Musashi (68000), superzazu's z80, ymfm (YM2151) and zlib, in `third_party/` with their licences.
+`mame\README_MAME.txt` in the download has the details.
 
 ## Credits
 
-Armed Police Batrider (c) 1998 RAIZING / 8ing. CHASE! and the N64 front end: Coin-Op Game Studio's Batrider CHASE! kit.
-GADGETS: Baffo's Batrider MAME layout v0.4 (design baf, Lua Olifante & DUBS, rank start bar Miquel).
-THE OFFICIAL WEBSITE: [https://www.8ing.co.jp/museum/prd/batrider/](https://www.8ing.co.jp/museum/prd/batrider/), (c) 1998 EIGHTING / RAIZING. English translations of its
-story, characters, stages and poll pages: [shmuplations.com](https://shmuplations.com/), [eightingraizing.fandom.com](https://eightingraizing.fandom.com/wiki/Eighting-Raizing_Wiki), with corrections; the
-timeline translation also from shmuplations (NTSC-J, shmupforums).
+- Armed Police Batrider (c) 1998 RAIZING / 8ing.
+- CHASE! and its front end: Coin-Op Game Studio's Batrider CHASE! kit.
+- GADGETS: Baffo's Batrider MAME layout v0.4 (design baf, Lua Olifante & DUBS, rank start bar Miquel).
+- THE OFFICIAL WEBSITE: [https://www.8ing.co.jp/museum/prd/batrider/](https://www.8ing.co.jp/museum/prd/batrider/),
+  (c) 1998 EIGHTING / RAIZING. English translations of its story, characters, stages and poll pages:
+  [shmuplations.com](https://shmuplations.com/) and
+  [eightingraizing.fandom.com](https://eightingraizing.fandom.com/wiki/Eighting-Raizing_Wiki), with corrections; the
+  timeline translation is also from shmuplations (NTSC-J, shmupforums).
+- Third-party code (Musashi, superzazu's z80, ymfm, zlib) is in `third_party/` with its licences.
 
-This is a fan project, non-commercial. No ROM data is included.
+This is a non-commercial fan project. No game files are included.
+
+How to build it, for developers: see [TECHNICAL.md](TECHNICAL.md).
